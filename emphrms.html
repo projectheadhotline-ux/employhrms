@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoreHRMS Pro v3 — Complete Enterprise HRMS, Roster, Calendar & Reports</title>
+  <!-- SheetJS for Excel (.xlsx) Export & Bulk Import -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & AutoTable for PDFs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- JSZip for Single & Bulk Employee Folder ZIP Downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- QRCode for Employee ID Card PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #4f46e5; --primary-dark: #3730a3; --primary-light: #eef2ff;
+      --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+      --success: #16a34a; --success-bg: #dcfce7; --warning: #d97706; --warning-bg: #fef3c7;
+      --danger: #dc2626; --danger-bg: #fee2e2; --info: #0284c7; --info-bg: #e0f2fe;
+      --radius: 10px; --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* Login & Self-Onboarding */
+    #login-screen, #self-onboard-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4f46e5 100%); padding: 20px;
+    }
+    .login-card { background: var(--surface); width: 100%; max-width: 460px; border-radius: 16px; padding: 28px; box-shadow: 0 20px 45px rgba(0,0,0,0.25); }
+    .brand-logo { font-size: 22px; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+    .brand-sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg); padding: 5px; border-radius: 10px; margin-bottom: 16px; }
+    .role-tab { border: none; background: transparent; padding: 8px; border-radius: 8px; font-weight: 600; cursor: pointer; color: var(--muted); font-size: 13px; }
+    .role-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .demo-creds { background: var(--primary-light); border: 1px dashed #a5b4fc; padding: 11px; border-radius: 8px; font-size: 12px; margin-top: 14px; color: #312e81; line-height: 1.65; }
+    .demo-row { display: flex; justify-content: space-between; align-items: center; margin-top: 3px; }
+
+    /* App Layout */
+    #app-shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 255px; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 50; transition: transform 0.25s ease; }
+    .sidebar-header { padding: 16px; border-bottom: 1px solid #1e293b; }
+    .sidebar-brand { font-size: 19px; font-weight: 800; color: #fff; }
+    .sidebar-brand span { color: #818cf8; }
+    .user-pill { margin-top: 10px; background: #1e293b; padding: 9px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; gap: 9px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; border: 2px solid #818cf8; }
+    .avatar-lg { width: 58px; height: 58px; font-size: 20px; }
+    .nav-list { flex: 1; overflow-y: auto; padding: 10px 8px; list-style: none; }
+    .nav-item { padding: 9px 12px; border-radius: 8px; margin-bottom: 2px; cursor: pointer; display: flex; align-items: center; gap: 9px; font-size: 13px; color: #cbd5e1; transition: 0.15s; }
+    .nav-item:hover { background: #1e293b; color: #fff; }
+    .nav-item.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .sidebar-footer { padding: 10px; border-top: 1px solid #1e293b; }
+
+    .main-area { flex: 1; margin-left: 255px; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 30; flex-wrap: wrap; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .menu-toggle { display: none; background: var(--bg); border: 1px solid var(--border); padding: 5px 9px; border-radius: 8px; cursor: pointer; font-size: 18px; }
+    .page-title { font-size: 17px; font-weight: 700; }
+    .global-search { position: relative; width: 240px; }
+    .global-search input { padding: 6px 10px; font-size: 12.5px; }
+    .search-dropdown { position: absolute; top: 36px; left: 0; right: 0; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 28px rgba(0,0,0,0.14); z-index: 90; max-height: 260px; overflow-y: auto; }
+    .search-item { padding: 8px 10px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 12.5px; }
+    .search-item:hover { background: var(--primary-light); }
+    .content { padding: 20px; flex: 1; }
+
+    /* Grids & Cards */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .card-title { font-size: 15px; font-weight: 700; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); border-left: 4px solid var(--primary); }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* Forms & Buttons */
+    .form-group { margin-bottom: 11px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; color: var(--text); background: #fff; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+    input[type="checkbox"] { width: auto; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; border: 1px solid transparent; cursor: pointer; transition: 0.15s; white-space: nowrap; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+    .btn-block { width: 100%; }
+
+    /* Tables & Badges */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; padding: 9px 10px; background: #f8fafc; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:hover td { background: #fafbff; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 20px; font-size: 10.5px; font-weight: 700; }
+    .b-success { background: var(--success-bg); color: var(--success); }
+    .b-warning { background: var(--warning-bg); color: var(--warning); }
+    .b-danger { background: var(--danger-bg); color: var(--danger); }
+    .b-info { background: var(--info-bg); color: var(--info); }
+    .b-neutral { background: #e2e8f0; color: #334155; }
+
+    /* Calendar & Roster Grid */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-head { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px; background: #f8fafc; border-radius: 6px; }
+    .cal-cell { min-height: 76px; border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: #fff; font-size: 11.5px; }
+    .cal-cell.hol { background: #fef3c7; border-color: #f59e0b; }
+    .roster-table th, .roster-table td { padding: 5px 6px; text-align: center; font-size: 11px; border: 1px solid var(--border); }
+    .roster-cell { cursor: pointer; font-weight: 700; border-radius: 4px; min-width: 34px; }
+    .rc-M { background: #dcfce7; color: #166534; }
+    .rc-E { background: #e0f2fe; color: #075985; }
+    .rc-N { background: #ede9fe; color: #5b21b6; }
+    .rc-G { background: #f1f5f9; color: #334155; }
+    .rc-WO { background: #e2e8f0; color: #475569; }
+    .rc-H { background: #fef3c7; color: #b45309; }
+    .rc-L { background: #fee2e2; color: #b91c1c; }
+
+    /* Tabs, Timeline, Org Chart */
+    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .sub-tab { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .sub-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .section-box { border: 1px solid var(--border); border-radius: 9px; padding: 12px; margin-bottom: 12px; background: #fafbff; }
+    .section-box h4 { font-size: 13.5px; color: var(--primary-dark); margin-bottom: 8px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+    .timeline { border-left: 2px solid var(--primary); padding-left: 14px; margin-left: 6px; }
+    .tl-item { position: relative; margin-bottom: 10px; font-size: 12.5px; }
+    .tl-item::before { content: ''; width: 9px; height: 9px; background: var(--primary); border-radius: 50%; position: absolute; left: -19.5px; top: 4px; }
+    .org-tree { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px; overflow-x: auto; }
+    .org-level { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .org-node { background: #fff; border: 2px solid var(--primary); border-radius: 10px; padding: 9px 12px; min-width: 170px; cursor: pointer; text-align: center; box-shadow: var(--shadow); }
+    .org-connector { width: 2px; height: 16px; background: #94a3b8; margin: -8px auto; }
+
+    /* Modal & Toast */
+    #modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal-box { background: #fff; width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto; border-radius: 14px; padding: 20px; box-shadow: 0 24px 48px rgba(0,0,0,0.25); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 9px; border-bottom: 1px solid var(--border); }
+    .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+    #toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 200; max-width: 390px; }
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+    .filter-bar > div { min-width: 130px; }
+    .preset-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-area { margin-left: 0; }
+      .menu-toggle { display: inline-flex; }
+      .global-search { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="brand-logo">⚡ CoreHRMS Pro v3</div>
+    <div class="brand-sub">RBAC • Roster & Holiday Engine • 12 Reports • Encrypted Vault</div>
+    <div class="role-tabs">
+      <button class="role-tab active" id="tab-otp" onclick="switchAuthMethod('otp')">Mobile OTP (Default)</button>
+      <button class="role-tab" id="tab-pass" onclick="switchAuthMethod('password')">Mobile + Password</button>
+    </div>
+    <form onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label>10-Digit Mobile Number (Login ID & WhatsApp)</label>
+        <input type="text" id="login-mobile" placeholder="e.g. 9000000001" pattern="\d{10}" required />
+      </div>
+      <div id="otp-section">
+        <div class="form-group" style="display:flex; gap:8px; align-items:end;">
+          <div style="flex:1;"><label>6-Digit OTP</label><input type="text" id="login-otp" placeholder="Click Send OTP" /></div>
+          <button type="button" class="btn btn-outline" onclick="sendDemoOTP()">Send OTP</button>
+        </div>
+      </div>
+      <div id="pass-section" class="hidden">
+        <div class="form-group"><label>Password</label><input type="password" id="login-pass" placeholder="pass123" /></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" style="padding:10px;">Sign In</button>
+    </form>
+    <div class="demo-creds">
+      <strong>Seeded Demo Users (Password: <code>pass123</code> or OTP):</strong>
+      <div class="demo-row"><span><b>Super Admin:</b> <code>9000000001</code></span><button type="button" class="btn btn-outline btn-sm" onclick="quickFill('9000000001')">Fill</button></div>
+      <div class="demo-row"><span><b>HR Admin:</b> <code>9000000002</code></span><button type="button" class="btn btn-outline btn-sm" onclick="quickFill('9000000002')">Fill</button></div>
+      <div class="demo-row"><span><b>Supervisor Admin:</b> <code>9876543211</code></span><button type="button" class="btn btn-outline btn-sm" onclick="quickFill('9876543211')">Fill</button></div>
+      <div class="demo-row"><span><b>Employee (ESS):</b> <code>9876543210</code></span><button type="button" class="btn btn-outline btn-sm" onclick="quickFill('9876543210')">Fill</button></div>
+      <div style="margin-top:8px; border-top:1px dashed #a5b4fc; padding-top:8px;">
+        <button type="button" class="btn btn-success btn-sm btn-block" onclick="openSelfOnboardStandalone()">🔗 Mode B: Candidate Self-Onboarding Portal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SELF-ONBOARDING STANDALONE ==================== -->
+<div id="self-onboard-screen" class="hidden">
+  <div class="modal-box" style="max-width: 840px;">
+    <div class="modal-head">
+      <div><h3>Mode B: Employee Self-Onboarding</h3><small style="color:var(--muted)">All 7 sections mandatory • Encrypted under DPDP Act</small></div>
+      <button class="btn btn-outline btn-sm" onclick="closeSelfOnboardStandalone()">← Back to Login</button>
+    </div>
+    <div id="self-onboard-container"></div>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP SHELL ==================== -->
+<div id="app-shell" class="hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">Core<span>HRMS</span> v3</div>
+      <div class="user-pill">
+        <div id="sidebar-avatar"></div>
+        <div><strong id="sidebar-user-name">User</strong><span id="sidebar-user-role">Role</span></div>
+      </div>
+    </div>
+    <ul class="nav-list" id="nav-list"></ul>
+    <div class="sidebar-footer"><button class="btn btn-danger btn-block" onclick="logout()">Sign Out</button></div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <div class="page-title" id="page-title">Dashboard</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div class="global-search">
+          <input id="global-search-inp" placeholder="🔍 Search name, ID, mobile..." oninput="handleGlobalSearch(this.value)" onblur="setTimeout(()=>document.getElementById('global-search-res').classList.add('hidden'),200)" />
+          <div id="global-search-res" class="search-dropdown hidden"></div>
+        </div>
+        <div id="topbar-actions" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+    </header>
+    <main class="content" id="view-container"></main>
+  </div>
+</div>
+
+<div id="modal-overlay" class="hidden" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="modal-title">Modal</h3><button class="close-btn" onclick="closeModal()">&times;</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+<div id="toast" class="hidden"></div>
+<div id="qr-hidden" class="hidden"></div>
+
+<script>
+/* ============================================================================
+   1. CONFIG, ENCRYPTION, HELPERS & DEFAULT DATABASE
+   ============================================================================ */
+const STORAGE_KEY = 'corehrms_pro_v3';
+const COMPANY = { name: 'Apex Enterprise Solutions Pvt. Ltd.', address: 'IDCO Tower, Bhubaneswar, Odisha - 751022', email: 'hr@apexenterprise.in' };
+const ROLES = ['Super Admin', 'HR Admin', 'Supervisor Admin', 'Employee'];
+const todayStr = () => new Date().toISOString().split('T')[0];
+const currentMonthStr = () => new Date().toISOString().slice(0, 7);
+const nowISO = () => new Date().toLocaleString('en-IN');
+
+function encryptPayload(str) {
+  if (!str) return '';
+  const k = 'COREHRMS_DPDP_KEY';
+  let o = '';
+  for (let i = 0; i < str.length; i++) o += String.fromCharCode(str.charCodeAt(i) ^ k.charCodeAt(i % k.length));
+  return 'ENC::' + btoa(unescape(encodeURIComponent(o)));
+}
+function decryptPayload(enc) {
+  if (!enc || !enc.startsWith('ENC::')) return enc || '';
+  const raw = decodeURIComponent(escape(atob(enc.slice(5))));
+  const k = 'COREHRMS_DPDP_KEY';
+  let o = '';
+  for (let i = 0; i < raw.length; i++) o += String.fromCharCode(raw.charCodeAt(i) ^ k.charCodeAt(i % k.length));
+  return o;
+}
+function maskPAN(val) {
+  if (!val) return 'Not Provided';
+  const s = String(val).trim();
+  return s.length >= 4 ? 'XXXXXX' + s.slice(-4) : 'Redacted';
+}
+function createSignedToken(docId) { return btoa(`${docId}|${Date.now() + 300000}`); }
+function verifySignedToken(tok) {
+  try { const [id, exp] = atob(tok).split('|'); return Date.now() <= Number(exp) ? id : null; } catch { return null; }
+}
+
+function getDefaultData() {
+  const t = todayStr();
+  const yr = new Date().getFullYear();
+  return {
+    masters: {
+      departments: ['Executive', 'Human Resources', 'Operations', 'Customer Care', 'IT Support', 'Finance'],
+      designations: ['Managing Director', 'HR Manager', 'Shift Supervisor', 'Call Center Agent', 'System Engineer', 'Payroll Analyst'],
+      locations: ['Bhubaneswar - IDCO Tower', 'Pipili Hub', 'Cuttack Branch'],
+      shifts: [
+        { id: 'M', name: 'Morning', start: '06:30', end: '15:00', breakMin: 45, graceMin: 10, isNight: false, woRule: 'Rotational 1-in-7', type: 'Call Center' },
+        { id: 'E', name: 'Evening', start: '14:30', end: '23:00', breakMin: 45, graceMin: 10, isNight: false, woRule: 'Rotational 1-in-7', type: 'Call Center' },
+        { id: 'N', name: 'Night',   start: '22:30', end: '07:00', breakMin: 45, graceMin: 10, isNight: true,  woRule: 'Rotational 1-in-7', type: 'Call Center' },
+        { id: 'G', name: 'General', start: '09:30', end: '18:00', breakMin: 60, graceMin: 15, isNight: false, woRule: 'Sunday Fixed',      type: 'Back Office' }
+      ],
+      leaveTypes: [
+        { code: 'CL', name: 'Casual Leave', quota: 12 },
+        { code: 'SL', name: 'Sick Leave', quota: 7 },
+        { code: 'EL', name: 'Earned Leave', quota: 12 },
+        { code: 'CO', name: 'Compensatory Off', quota: 0 }
+      ]
+    },
+    holidays: [
+      { id: 'HOL-1', date: `${yr}-01-26`, name: 'Republic Day', type: 'National', location: 'ALL', dept: 'ALL', shift: 'ALL', paid: true },
+      { id: 'HOL-2', date: `${yr}-05-01`, name: 'Labour Day', type: 'National', location: 'ALL', dept: 'ALL', shift: 'ALL', paid: true },
+      { id: 'HOL-3', date: `${yr}-08-15`, name: 'Independence Day', type: 'National', location: 'ALL', dept: 'ALL', shift: 'ALL', paid: true },
+      { id: 'HOL-4', date: `${yr}-10-02`, name: 'Gandhi Jayanti', type: 'National', location: 'ALL', dept: 'ALL', shift: 'ALL', paid: true },
+      { id: 'HOL-5', date: `${yr}-12-25`, name: 'Christmas Day', type: 'Optional', location: 'ALL', dept: 'ALL', shift: 'ALL', paid: true }
+    ],
+    optionalHolidayPicks: [], // { empId, holId, year }
+    roster: {}, // key: `${empId}_${YYYY-MM-DD}` -> { code: 'M'|'E'|'N'|'G'|'WO'|'H'|'L', overrideReason?: '' }
+    rosterPublishedMonths: [],
+    rosterRules: { minM: 2, minE: 2, minN: 1, minRestHrs: 11, maxConsecNights: 5, rotation: 'Weekly' },
+    shiftSwaps: [], // { id, fromEmp, toEmp, date, status }
+    backOfficeSchedules: { 'Executive': 'Sunday', 'Human Resources': 'Sunday', 'Finance': 'Alt-Saturday' },
+    regularizations: [], // { id, empId, date, reqIn, reqOut, reason, status }
+    overtimeReqs: [
+      { id: 'OT-1', empId: 'EMP-1003', date: t, hours: 2, reason: 'High call volume', status: 'Pending' }
+    ],
+    announcements: [
+      { id: 'ANN-1', date: t, title: 'Welcome to CoreHRMS Pro v3', body: 'Shift Roster, Holiday Calendar, and 12 Excel/PDF Reports are now live.', targetDept: 'ALL', targetShift: 'ALL', by: 'HR Admin' }
+    ],
+    settings: {
+      emailApiKey: 'SG.demo_configured', whatsappApiKey: 'WA.demo_configured',
+      offerTemplate: `Dear {{name}},\n\nWe are pleased to offer you the role of {{designation}} ({{dept}}) at {{company}} reporting to {{manager}}.\nMonthly Gross: INR {{ctc}}/- | Joining Date: {{joinDate}}.\n\nRegards,\nHR, {{company}}`,
+      appointmentTemplate: `Dear {{name}},\n\nCongratulations on completing your 3-month probation! Your appointment as {{designation}} ({{dept}}) is confirmed effective {{confirmDate}}.\n\nRegards,\nHR, {{company}}`
+    },
+    employees: [
+      { id: 'EMP-1000', name: 'Arvind Patnaik', role: 'Super Admin', mobile: '9000000001', email: 'superadmin@apexenterprise.in', dob: '1985-12-18', gender: 'Male', fatherName: 'R. Patnaik', address: 'Bhubaneswar', emergencyContact: '9000000099', aadhaarRef: '[Aadhaar Redacted]', pan: 'ABCDE1000F', dept: 'Executive', designation: 'Managing Director', location: 'Bhubaneswar - IDCO Tower', shift: 'G', reportingManager: '', joinDate: '2022-12-15', grossSalary: 95000, bankAcc: 'SBIN0001001 / 3011000001', uan: '100900000001', status: 'Confirmed', dpdpConsent: true, photo: '', signature: '', leaveBal: { CL: 12, SL: 7, EL: 15, CO: 0 }, timeline: [{ date: '2022-12-15', event: 'Joined as Managing Director' }] },
+      { id: 'EMP-1001', name: 'Smita Tripathy', role: 'HR Admin', mobile: '9000000002', email: 'hr@apexenterprise.in', dob: '1990-07-19', gender: 'Female', fatherName: 'B. Tripathy', address: 'Bhubaneswar', emergencyContact: '9000000088', aadhaarRef: '[Aadhaar Redacted]', pan: 'PQRST3456L', dept: 'Human Resources', designation: 'HR Manager', location: 'Bhubaneswar - IDCO Tower', shift: 'G', reportingManager: 'EMP-1000', joinDate: '2023-05-20', grossSalary: 45000, bankAcc: 'AXIS0000321 / 91801004455', uan: '100987654324', status: 'Confirmed', dpdpConsent: true, photo: '', signature: '', leaveBal: { CL: 9, SL: 6, EL: 14, CO: 1 }, timeline: [{ date: '2023-05-20', event: 'Joined as HR Manager' }] },
+      { id: 'EMP-1002', name: 'Debasis Sahoo', role: 'Supervisor Admin', mobile: '9876543211', email: 'debasis@apexenterprise.in', dob: '1991-11-05', gender: 'Male', fatherName: 'K. Sahoo', address: 'Pipili', emergencyContact: '9876500001', aadhaarRef: '[Aadhaar Redacted]', pan: 'FGHIJ5678K', dept: 'Operations', designation: 'Shift Supervisor', location: 'Bhubaneswar - IDCO Tower', shift: 'E', reportingManager: 'EMP-1001', joinDate: '2024-08-01', grossSalary: 32000, bankAcc: 'HDFC0000456 / 50100223344', uan: '100987654322', status: 'Confirmed', dpdpConsent: true, photo: '', signature: '', leaveBal: { CL: 6, SL: 5, EL: 12, CO: 0 }, timeline: [{ date: '2024-08-01', event: 'Joined as Shift Supervisor' }] },
+      { id: 'EMP-1003', name: 'Priya Das', role: 'Employee', mobile: '9876543210', email: 'priya.das@apexenterprise.in', dob: '1996-12-20', gender: 'Female', fatherName: 'S. Das', address: 'Old Town, Bhubaneswar', emergencyContact: '9876500002', aadhaarRef: '[Aadhaar Redacted]', pan: 'ABCDE1234F', dept: 'Customer Care', designation: 'Call Center Agent', location: 'Bhubaneswar - IDCO Tower', shift: 'M', reportingManager: 'EMP-1002', joinDate: '2026-09-10', grossSalary: 22000, bankAcc: 'SBIN0001234 / 3098112233', uan: '100987654321', status: 'Probation (3 months)', dpdpConsent: true, photo: '', signature: '', leaveBal: { CL: 8, SL: 6, EL: 10, CO: 1 }, timeline: [{ date: '2026-09-10', event: 'Joined Customer Care (Probation)' }] },
+      { id: 'EMP-1004', name: 'Manas Ranjan Jena', role: 'Employee', mobile: '9876543212', email: 'manas@apexenterprise.in', dob: '1994-09-22', gender: 'Male', fatherName: 'M. Jena', address: 'Cuttack', emergencyContact: '9876500003', aadhaarRef: '[Aadhaar Redacted]', pan: 'KLMNO9012P', dept: 'Customer Care', designation: 'Call Center Agent', location: 'Cuttack Branch', shift: 'N', reportingManager: 'EMP-1002', joinDate: '2026-12-12', grossSalary: 24000, bankAcc: 'ICIC0000789 / 00450112233', uan: '100987654323', status: 'Onboarding Submitted', dpdpConsent: true, photo: '', signature: '', leaveBal: { CL: 12, SL: 7, EL: 12, CO: 0 }, timeline: [{ date: '2026-12-12', event: 'Onboarding Submitted' }] }
+    ],
+    documents: [
+      { id: 'DOC-1', empId: 'EMP-1003', category: 'ID Proof', fileName: 'ID_Priya.pdf', mime: 'text/plain', dataEnc: encryptPayload('Encrypted ID Document'), version: 1, status: 'Approved', remarks: 'Verified', uploadedBy: 'HR Admin', updatedAt: '2026-09-10', expiryDate: '', history: [{ v: 1, by: 'HR Admin', at: '2026-09-10', note: 'Initial' }] },
+      { id: 'DOC-2', empId: 'EMP-1003', category: 'PAN', fileName: 'PAN_Priya.pdf', mime: 'text/plain', dataEnc: encryptPayload('Encrypted PAN Document'), version: 1, status: 'Approved', remarks: 'Verified', uploadedBy: 'HR Admin', updatedAt: '2026-09-10', expiryDate: '', history: [{ v: 1, by: 'HR Admin', at: '2026-09-10', note: 'Initial' }] }
+    ],
+    attendance: [
+      { id: 'ATT-1', empId: 'EMP-1003', date: t, shift: 'M', status: 'Present', inTime: '06:48', outTime: '15:10', workHours: 8.4, lateMin: 8, earlyMin: 0, overtime: 0.2, remarks: 'Late 8m' },
+      { id: 'ATT-2', empId: 'EMP-1002', date: t, shift: 'E', status: 'Present', inTime: '14:25', outTime: '23:05', workHours: 8.7, lateMin: 0, earlyMin: 0, overtime: 0.1, remarks: 'On Time' }
+    ],
+    leaves: [
+      { id: 'LEV-101', empId: 'EMP-1003', type: 'CL', from: t, to: t, halfDay: false, days: 1, reason: 'Family work', status: 'Pending Supervisor', appliedOn: t }
+    ],
+    exits: [], // { id, empId, reqDate, lwd, noticeDays, reason, noDues: { it, fin, admin, hr }, status }
+    auditLogs: [{ id: 'AUD-1', at: nowISO(), actor: 'System', role: 'System', action: 'INIT', target: 'CoreHRMS v3', details: 'Initialized enterprise schema' }],
+    notifications: []
+  };
+}
+
+let DB = (() => { try { const r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : getDefaultData(); } catch { return getDefaultData(); } })();
+let SESSION = null, CURRENT_VIEW = 'dashboard', AUTH_METHOD = 'otp', ACTIVE_OTP = null;
+
+const saveDB = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+const getEmp = id => DB.employees.find(e => e.id === id);
+const getShift = code => DB.masters.shifts.find(s => s.id === code) || { id: code, name: code, start: '09:30', end: '18:00', graceMin: 10, isNight: false };
+const fmtINR = n => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+const isSuper = () => SESSION?.role === 'Super Admin';
+const isHR = () => SESSION?.role === 'HR Admin';
+const isAdmin = () => isSuper() || isHR();
+const isSupervisor = () => SESSION?.role === 'Supervisor Admin';
+const isEmployee = () => SESSION?.role === 'Employee';
+const getVisibleEmployees = () => isAdmin() ? DB.employees : isSupervisor() ? DB.employees.filter(e => e.reportingManager === SESSION.user.id || e.id === SESSION.user.id) : [SESSION.user];
+
+function logAudit(action, target, details) {
+  DB.auditLogs.unshift({ id: 'AUD-' + (DB.auditLogs.length + 1), at: nowISO(), actor: SESSION ? SESSION.user.name : 'Public', role: SESSION ? SESSION.role : 'Public', action, target, details });
+  saveDB();
+}
+function sendNotification(emp, channel, subject, message) {
+  DB.notifications.unshift({ id: 'NTF-' + Date.now() + Math.floor(Math.random()*99), at: nowISO(), to: `${emp.name} (${emp.mobile})`, channel, subject, message });
+  logAudit('NOTIFY', emp.id || 'ALL', `[${channel}] ${subject}`);
+}
+function showToast(msg) {
+  const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3500);
+}
+function avatarHTML(emp, lg = false) {
+  const cls = lg ? 'avatar avatar-lg' : 'avatar';
+  if (emp?.photo) return `<img src="${emp.photo}" class="${cls}" alt="${emp.name}" />`;
+  const ini = (emp?.name || 'U').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  return `<div class="${cls}">${ini}</div>`;
+}
+
+/* ============================================================================
+   2. AUTHENTICATION, GLOBAL SEARCH & NAVIGATION
+   ============================================================================ */
+function switchAuthMethod(m) {
+  AUTH_METHOD = m;
+  document.getElementById('tab-otp').classList.toggle('active', m === 'otp');
+  document.getElementById('tab-pass').classList.toggle('active', m === 'password');
+  document.getElementById('otp-section').classList.toggle('hidden', m !== 'otp');
+  document.getElementById('pass-section').classList.toggle('hidden', m !== 'password');
+}
+function quickFill(mob) {
+  document.getElementById('login-mobile').value = mob;
+  if (AUTH_METHOD === 'password') document.getElementById('login-pass').value = 'pass123';
+  else sendDemoOTP();
+}
+function sendDemoOTP() {
+  const mob = document.getElementById('login-mobile').value.trim();
+  if (!DB.employees.some(e => e.mobile === mob)) return showToast('Mobile not registered');
+  ACTIVE_OTP = String(Math.floor(100000 + Math.random() * 900000));
+  document.getElementById('login-otp').value = ACTIVE_OTP;
+  showToast(`OTP ${ACTIVE_OTP} sent to +91-${mob}`);
+}
+function handleLogin(e) {
+  e.preventDefault();
+  const mob = document.getElementById('login-mobile').value.trim();
+  const emp = DB.employees.find(x => x.mobile === mob);
+  if (!emp) return showToast('Mobile not found');
+  if (AUTH_METHOD === 'otp') {
+    if (!ACTIVE_OTP || document.getElementById('login-otp').value.trim() !== ACTIVE_OTP) return showToast('Invalid OTP');
+  } else {
+    const p = document.getElementById('login-pass').value.trim();
+    if (!['pass123','admin123','emp123'].includes(p)) return showToast('Invalid password (use pass123)');
+  }
+  SESSION = { role: emp.role, user: emp };
+  ACTIVE_OTP = null;
+  logAudit('LOGIN', emp.id, `${emp.role} via ${AUTH_METHOD}`);
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+  document.getElementById('sidebar-avatar').innerHTML = avatarHTML(emp);
+  document.getElementById('sidebar-user-name').textContent = emp.name;
+  document.getElementById('sidebar-user-role').textContent = `${emp.role} • ${emp.id}`;
+  CURRENT_VIEW = 'dashboard';
+  buildNav(); renderView();
+}
+function logout() {
+  if (SESSION) logAudit('LOGOUT', SESSION.user.id, 'Signed out');
+  SESSION = null;
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+
+function handleGlobalSearch(q) {
+  const box = document.getElementById('global-search-res');
+  if (!q.trim()) return box.classList.add('hidden');
+  const ql = q.toLowerCase();
+  const hits = DB.employees.filter(e => `${e.name} ${e.id} ${e.mobile}`.toLowerCase().includes(ql)).slice(0, 8);
+  box.innerHTML = hits.length ? hits.map(e => `<div class="search-item" onmousedown="openEmployeeProfile('${e.id}')"><strong>${e.name}</strong> (${e.id})<br/><small>${e.designation} • ${e.mobile}</small></div>`).join('') : '<div class="search-item">No matches</div>';
+  box.classList.remove('hidden');
+}
+
+function buildNav() {
+  const nav = [
+    { id: 'dashboard',  icon: '📊', label: 'Dashboard', show: true },
+    { id: 'shifts',     icon: '⏱️', label: 'Shift Master & Back Office', show: isAdmin() },
+    { id: 'holidays',   icon: '🎉', label: 'Holiday Calendar', show: true },
+    { id: 'roster',     icon: '🗓️', label: 'Duty Roster & Swaps', show: true },
+    { id: 'attendance', icon: '🕒', label: 'Attendance & Regularize', show: true },
+    { id: 'leaves',     icon: '📅', label: 'Leaves & Comp-Off', show: true },
+    { id: 'onboarding', icon: '📝', label: 'Onboarding (A & B)', show: isAdmin() },
+    { id: 'screening',  icon: '🎯', label: 'Screening & Letters', show: isAdmin() },
+    { id: 'vault',      icon: '🔐', label: 'Document Vault', show: !isSupervisor() },
+    { id: 'payroll',    icon: '💰', label: 'Payroll & Overtime', show: isAdmin() || isEmployee() },
+    { id: 'exits',      icon: '🚪', label: 'Exit & No-Dues', show: true },
+    { id: 'directory',  icon: '👥', label: 'Directory & Org Chart', show: true },
+    { id: 'reports',    icon: '📤', label: '12 Reports & Exports', show: isAdmin() },
+    { id: 'roles',      icon: '🛡️', label: 'Roles & Settings', show: isSuper() }
+  ].filter(i => i.show);
+  document.getElementById('nav-list').innerHTML = nav.map(n => `<li class="nav-item ${CURRENT_VIEW===n.id?'active':''}" onclick="navigate('${n.id}')"><span>${n.icon}</span><span>${n.label}</span></li>`).join('');
+}
+function navigate(v) { CURRENT_VIEW = v; document.getElementById('sidebar').classList.remove('open'); buildNav(); renderView(); }
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+/* ============================================================================
+   3. VIEW ROUTER
+   ============================================================================ */
+function renderView() {
+  const el = document.getElementById('view-container');
+  const title = document.getElementById('page-title');
+  const act = document.getElementById('topbar-actions');
+  act.innerHTML = isAdmin() ? `<button class="btn btn-outline btn-sm" onclick="openAnnouncementModal()">📢 Post Notice</button><button class="btn btn-primary btn-sm" onclick="navigate('reports')">📤 Reports</button>` : '';
+
+  const map = {
+    dashboard:  ['Dashboard & Notice Board', renderDashboard],
+    shifts:     ['Shift Master & Back Office Schedule', renderShifts],
+    holidays:   ['Holiday Calendar (Grid & List)', renderHolidays],
+    roster:     ['Call Center Duty Roster & Fairness', renderRoster],
+    attendance: ['Attendance Linked to Roster & Regularization', renderAttendance],
+    leaves:     ['Leave Management & Comp-Off', renderLeaves],
+    onboarding: ['Employee Onboarding (Mode A & Mode B)', renderOnboardingPage],
+    screening:  ['Screening Queue, Offer & Probation', renderScreening],
+    vault:      ['Encrypted Document Vault', renderVault],
+    payroll:    ['Payroll, Overtime & Salary Slips', renderPayroll],
+    exits:      ['Employee Exit, Notice Period & No-Dues', renderExits],
+    directory:  ['Employee Directory, Org Chart & ID Cards', renderDirectoryAndOrg],
+    reports:    ['12 Enterprise Reports, Exports & Audit Log', renderReportsHub],
+    roles:      ['Super Admin: Roles, Templates & API Settings', renderRolesSettings]
+  };
+  const [t, fn] = map[CURRENT_VIEW] || map.dashboard;
+  title.textContent = t;
+  fn(el);
+}
+
+/* ============================================================================
+   4. ROLE-SPECIFIC DASHBOARDS, BIRTHDAYS, ANNOUNCEMENTS & NOTIFICATIONS
+   ============================================================================ */
+function renderDashboard(el) {
+  const t = todayStr(), curMo = t.slice(5, 7);
+  const vis = getVisibleEmployees();
+  const presentToday = DB.attendance.filter(a => a.date === t && a.status === 'Present').length;
+  const onLeave = DB.attendance.filter(a => a.date === t && a.status === 'Leave').length;
+  const pendLeaves = DB.leaves.filter(l => l.status.startsWith('Pending')).length;
+  const probDue = DB.employees.filter(e => e.status === 'Probation (3 months)').length;
+  const missingDocs = DB.employees.filter(e => DB.documents.filter(d => d.empId === e.id).length < 2).length;
+  const bdays = DB.employees.filter(e => e.dob && e.dob.slice(5, 7) === curMo);
+  const annivs = DB.employees.filter(e => e.joinDate && e.joinDate.slice(5, 7) === curMo);
+  const upcomingHols = DB.holidays.filter(h => h.date >= t).slice(0, 4);
+  const myNextShift = DB.roster[`${SESSION.user.id}_${t}`]?.code || SESSION.user.shift;
+
+  el.innerHTML = `
+    <div class="grid-4">
+      ${isAdmin() ? `
+        <div class="kpi-card"><div class="kpi-label">Headcount / Present</div><div class="kpi-val">${DB.employees.length} / ${presentToday}</div><div class="kpi-sub">On Leave Today: ${onLeave}</div></div>
+        <div class="kpi-card" style="border-left-color:var(--warning);"><div class="kpi-label">Pending Approvals</div><div class="kpi-val">${pendLeaves + DB.regularizations.filter(r=>r.status==='Pending').length + DB.shiftSwaps.filter(s=>s.status==='Pending').length}</div><div class="kpi-sub">Leaves, Swaps, Regularizations</div></div>
+        <div class="kpi-card" style="border-left-color:var(--info);"><div class="kpi-label">Probations Due</div><div class="kpi-val">${probDue}</div><div class="kpi-sub">Action in Screening tab</div></div>
+        <div class="kpi-card" style="border-left-color:var(--danger);"><div class="kpi-label">Missing Documents</div><div class="kpi-val">${missingDocs}</div><div class="kpi-sub">Employees with < 2 vault docs</div></div>
+      ` : isSupervisor() ? `
+        <div class="kpi-card"><div class="kpi-label">My Team Size</div><div class="kpi-val">${vis.length}</div><div class="kpi-sub">Direct reports + self</div></div>
+        <div class="kpi-card" style="border-left-color:var(--warning);"><div class="kpi-label">Team Pending Leaves</div><div class="kpi-val">${DB.leaves.filter(l=>l.status==='Pending Supervisor').length}</div><div class="kpi-sub">Awaiting your approval</div></div>
+        <div class="kpi-card" style="border-left-color:var(--info);"><div class="kpi-label">Shift Swap Requests</div><div class="kpi-val">${DB.shiftSwaps.filter(s=>s.status==='Pending').length}</div><div class="kpi-sub">Team roster swaps</div></div>
+        <div class="kpi-card" style="border-left-color:var(--success);"><div class="kpi-label">Upcoming Holidays</div><div class="kpi-val">${upcomingHols.length}</div><div class="kpi-sub">${upcomingHols[0]?.name || 'None'}</div></div>
+      ` : `
+        <div class="kpi-card"><div class="kpi-label">My Next Shift (${t})</div><div class="kpi-val">${getShift(myNextShift).name}</div><div class="kpi-sub">${getShift(myNextShift).start} - ${getShift(myNextShift).end}</div></div>
+        <div class="kpi-card" style="border-left-color:var(--success);"><div class="kpi-label">Leave Balance</div><div class="kpi-val">CL ${SESSION.user.leaveBal.CL} | CO ${SESSION.user.leaveBal.CO||0}</div><div class="kpi-sub">SL: ${SESSION.user.leaveBal.SL} | EL: ${SESSION.user.leaveBal.EL}</div></div>
+        <div class="kpi-card" style="border-left-color:var(--info);"><div class="kpi-label">Quick Punch</div><div style="margin-top:6px; display:flex; gap:6px;"><button class="btn btn-success btn-sm" onclick="essPunch('in')">In</button><button class="btn btn-danger btn-sm" onclick="essPunch('out')">Out</button></div></div>
+        <div class="kpi-card" style="border-left-color:var(--warning);"><div class="kpi-label">Next Holiday</div><div class="kpi-val" style="font-size:16px;">${upcomingHols[0]?.name || 'None'}</div><div class="kpi-sub">${upcomingHols[0]?.date || ''}</div></div>
+      `}
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">📢 Announcements & Notice Board</span></div>
+        ${DB.announcements.slice(0, 5).map(a => `
+          <div style="padding:8px 0; border-bottom:1px solid var(--border);">
+            <strong>${a.title}</strong> <span class="badge b-info">${a.targetDept}</span><br/>
+            <small style="color:var(--muted)">${a.body}</small><br/>
+            <small style="color:#94a3b8">${a.date} • By ${a.by}</small>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">🎂 Birthdays & 🎊 Work Anniversaries (This Month)</span></div>
+        <p style="font-size:12.5px; margin-bottom:6px;"><b>Birthdays:</b> ${bdays.map(e => `${e.name} (${e.dob.slice(5)})`).join(', ') || 'None this month'}</p>
+        <p style="font-size:12.5px; margin-bottom:12px;"><b>Work Anniversaries:</b> ${annivs.map(e => `${e.name} (Since ${e.joinDate.slice(0,4)})`).join(', ') || 'None this month'}</p>
+        <div class="card-title" style="margin-bottom:6px;">🔔 Recent Notifications</div>
+        ${DB.notifications.slice(0, 4).map(n => `<div style="font-size:12px; padding:4px 0; border-bottom:1px solid var(--border);"><span class="badge b-neutral">${n.channel}</span> <b>${n.subject}</b> → ${n.to}</div>`).join('') || '<small style="color:var(--muted)">No recent notifications.</small>'}
+      </div>
+    </div>
+  `;
+}
+
+function openAnnouncementModal() {
+  openModal('Post Announcement / Notice', `
+    <form onsubmit="saveAnnouncement(event)">
+      <div class="form-group"><label>Title *</label><input id="an-title" required /></div>
+      <div class="form-group"><label>Message *</label><textarea id="an-body" rows="3" required></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>Target Department</label><select id="an-dept"><option value="ALL">All Departments</option>${DB.masters.departments.map(d=>`<option>${d}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Target Shift</label><select id="an-shift"><option value="ALL">All Shifts</option>${DB.masters.shifts.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Publish Notice & Notify Staff</button>
+    </form>
+  `);
+}
+function saveAnnouncement(e) {
+  e.preventDefault();
+  DB.announcements.unshift({
+    id: 'ANN-' + Date.now(), date: todayStr(),
+    title: document.getElementById('an-title').value.trim(),
+    body: document.getElementById('an-body').value.trim(),
+    targetDept: document.getElementById('an-dept').value,
+    targetShift: document.getElementById('an-shift').value,
+    by: SESSION.user.name
+  });
+  logAudit('POST_NOTICE', 'Announcements', document.getElementById('an-title').value);
+  saveDB(); closeModal(); renderView(); showToast('Announcement published!');
+}
+
+/* ============================================================================
+   5. SECTION 12A & 12C: SHIFT MASTER & BACK OFFICE SCHEDULE
+   ============================================================================ */
+function renderShifts(el) {
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">12A. Shift Master (${DB.masters.shifts.length} shifts)</span>
+        <button class="btn btn-primary btn-sm" onclick="openShiftModal()">+ Add Shift</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Code</th><th>Name</th><th>Timing</th><th>Break / Grace</th><th>Night Shift</th><th>Weekly Off Rule</th><th>Category</th></tr></thead>
+          <tbody>
+            ${DB.masters.shifts.map(s => `
+              <tr>
+                <td><span class="badge b-info">${s.id}</span></td>
+                <td><strong>${s.name}</strong></td>
+                <td>${s.start} – ${s.end}</td>
+                <td>${s.breakMin}m break / ${s.graceMin}m grace</td>
+                <td>${s.isNight ? '<span class="badge b-warning">Yes (Crosses Midnight)</span>' : 'No'}</td>
+                <td>${s.woRule}</td>
+                <td>${s.type}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">12C. Back Office Weekly-Off & Comp-Off Manager</span></div>
+      <div class="form-row">
+        <div class="form-group"><label>Department</label><select id="bo-dept">${DB.masters.departments.map(d=>`<option>${d}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Weekly Off Pattern</label><select id="bo-pat"><option>Sunday</option><option>Alt-Saturday & Sunday</option><option>Saturday & Sunday</option></select></div>
+        <div class="form-group" style="display:flex; align-items:end;"><button class="btn btn-primary btn-block" onclick="saveBackOfficePattern()">Save Pattern</button></div>
+      </div>
+      <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;" />
+      <div class="form-row">
+        <div class="form-group"><label>Credit Comp-Off (Special Working Day on Holiday/WO)</label><select id="co-emp">${DB.employees.map(e=>`<option value="${e.id}">${e.name} (${e.dept})</option>`).join('')}</select></div>
+        <div class="form-group"><label>Worked Date</label><input id="co-date" type="date" value="${todayStr()}" /></div>
+        <div class="form-group" style="display:flex; align-items:end;"><button class="btn btn-success btn-block" onclick="creditCompOff()">+ Credit 1.0 Comp-Off</button></div>
+      </div>
+    </div>
+  `;
+}
+
+function openShiftModal() {
+  openModal('Create New Shift', `
+    <form onsubmit="saveNewShift(event)">
+      <div class="form-row">
+        <div class="form-group"><label>Shift Code (e.g. M2) *</label><input id="sh-id" required maxlength="3" /></div>
+        <div class="form-group"><label>Shift Name *</label><input id="sh-name" required /></div>
+        <div class="form-group"><label>Category</label><select id="sh-type"><option>Call Center</option><option>Back Office</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Time *</label><input id="sh-start" type="time" required /></div>
+        <div class="form-group"><label>End Time *</label><input id="sh-end" type="time" required /></div>
+        <div class="form-group"><label>Break (mins)</label><input id="sh-brk" type="number" value="45" /></div>
+        <div class="form-group"><label>Grace (mins)</label><input id="sh-grc" type="number" value="10" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Weekly-Off Rule</label><input id="sh-wo" value="Rotational 1-in-7" /></div>
+        <div class="form-group"><label style="margin-top:20px;"><input type="checkbox" id="sh-night" /> Night Shift (Crosses Midnight)</label></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Save Shift</button>
+    </form>
+  `);
+}
+function saveNewShift(e) {
+  e.preventDefault();
+  const id = document.getElementById('sh-id').value.trim().toUpperCase();
+  DB.masters.shifts.push({
+    id, name: document.getElementById('sh-name').value.trim(),
+    start: document.getElementById('sh-start').value, end: document.getElementById('sh-end').value,
+    breakMin: Number(document.getElementById('sh-brk').value), graceMin: Number(document.getElementById('sh-grc').value),
+    isNight: document.getElementById('sh-night').checked, woRule: document.getElementById('sh-wo').value,
+    type: document.getElementById('sh-type').value
+  });
+  logAudit('SHIFT_CREATE', id, 'Added new shift');
+  saveDB(); closeModal(); renderView(); showToast(`Shift ${id} created`);
+}
+function saveBackOfficePattern() {
+  const d = document.getElementById('bo-dept').value, p = document.getElementById('bo-pat').value;
+  DB.backOfficeSchedules[d] = p;
+  logAudit('BACKOFFICE_RULE', d, `Set weekly off pattern: ${p}`);
+  saveDB(); showToast(`Saved ${p} for ${d}`);
+}
+function creditCompOff() {
+  const emp = getEmp(document.getElementById('co-emp').value);
+  const dt = document.getElementById('co-date').value;
+  emp.leaveBal.CO = (emp.leaveBal.CO || 0) + 1;
+  logAudit('COMPOFF_CREDIT', emp.id, `Credited +1 Comp-Off for working on ${dt}`);
+  sendNotification(emp, 'Email & WhatsApp', 'Comp-Off Credited', `1.0 Comp-Off credited for working on ${dt}`);
+  saveDB(); showToast(`+1 Comp-Off credited to ${emp.name}`);
+}
+
+/* ============================================================================
+   6. SECTION 11: HOLIDAY CALENDAR (GRID + LIST + OPTIONAL + EXCEL IMPORT)
+   ============================================================================ */
+let HOL_MONTH = currentMonthStr(), HOL_VIEW = 'grid';
+
+function renderHolidays(el) {
+  const [yr, mo] = HOL_MONTH.split('-').map(Number);
+  const firstDay = new Date(yr, mo - 1, 1).getDay();
+  const daysInMo = new Date(yr, mo, 0).getDate();
+  const moHols = DB.holidays.filter(h => h.date.startsWith(HOL_MONTH));
+
+  let gridHTML = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div class="cal-head">${d}</div>`).join('');
+  for (let i = 0; i < firstDay; i++) gridHTML += `<div></div>`;
+  for (let d = 1; d <= daysInMo; d++) {
+    const ds = `${HOL_MONTH}-${String(d).padStart(2,'0')}`;
+    const hs = moHols.filter(h => h.date === ds);
+    gridHTML += `<div class="cal-cell ${hs.length?'hol':''}"><strong>${d}</strong>${hs.map(h => `<div style="margin-top:3px;"><span class="badge b-warning">${h.name}</span><br/><small>${h.type}</small></div>`).join('')}</div>`;
+  }
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Holiday Calendar (${DB.holidays.length} holidays)</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <input type="month" value="${HOL_MONTH}" onchange="HOL_MONTH=this.value; renderView();" style="width:auto;" />
+          <button class="btn btn-outline btn-sm" onclick="HOL_VIEW=HOL_VIEW==='grid'?'list':'grid'; renderView();">${HOL_VIEW==='grid'?'List View':'Grid View'}</button>
+          ${isAdmin() ? `
+            <button class="btn btn-primary btn-sm" onclick="openHolidayModal()">+ Add Holiday</button>
+            <button class="btn btn-outline btn-sm" onclick="copyLastYearHolidays()">📋 Copy Last Year</button>
+            <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">📥 Import Excel<input type="file" accept=".xlsx,.csv" class="hidden" onchange="importHolidaysExcel(event)" /></label>
+            <button class="btn btn-success btn-sm" onclick="announceHolidays()">📢 Announce</button>
+          ` : ''}
+        </div>
+      </div>
+
+      ${HOL_VIEW === 'grid' ? `<div class="cal-grid">${gridHTML}</div>` : `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Holiday Name</th><th>Type</th><th>Scope (Loc/Dept/Shift)</th><th>Paid</th><th>Action</th></tr></thead>
+            <tbody>
+              ${DB.holidays.map(h => {
+                const picked = DB.optionalHolidayPicks.some(p => p.empId === SESSION.user.id && p.holId === h.id);
+                return `
+                  <tr>
+                    <td><strong>${h.date}</strong></td><td>${h.name}</td><td><span class="badge b-info">${h.type}</span></td>
+                    <td><small>${h.location} / ${h.dept} / ${h.shift}</small></td>
+                    <td>${h.paid ? 'Paid' : 'Unpaid'}</td>
+                    <td>
+                      ${h.type === 'Optional' ? `<button class="btn btn-sm ${picked?'btn-success':'btn-outline'}" onclick="toggleOptionalHoliday('${h.id}')">${picked?'✓ Selected':'Pick Optional'}</button>` : ''}
+                      ${isAdmin() ? `<button class="btn btn-danger btn-sm" onclick="deleteHoliday('${h.id}')">🗑</button>` : ''}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function openHolidayModal() {
+  openModal('Add Holiday', `
+    <form onsubmit="saveHoliday(event)">
+      <div class="form-row">
+        <div class="form-group"><label>Date *</label><input id="h-date" type="date" required /></div>
+        <div class="form-group"><label>Holiday Name *</label><input id="h-name" required /></div>
+        <div class="form-group"><label>Type</label><select id="h-type"><option>National</option><option>Festival</option><option>Company</option><option>Optional</option><option>Restricted</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Location</label><select id="h-loc"><option value="ALL">All Locations</option>${DB.masters.locations.map(l=>`<option>${l}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Department</label><select id="h-dept"><option value="ALL">All Departments</option>${DB.masters.departments.map(d=>`<option>${d}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Shift</label><select id="h-shift"><option value="ALL">All Shifts</option>${DB.masters.shifts.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select></div>
+      </div>
+      <label style="margin-bottom:12px;"><input type="checkbox" id="h-paid" checked /> Paid Holiday</label>
+      <button type="submit" class="btn btn-primary btn-block">Save Holiday</button>
+    </form>
+  `);
+}
+function saveHoliday(e) {
+  e.preventDefault();
+  DB.holidays.push({
+    id: 'HOL-' + Date.now(), date: document.getElementById('h-date').value,
+    name: document.getElementById('h-name').value.trim(), type: document.getElementById('h-type').value,
+    location: document.getElementById('h-loc').value, dept: document.getElementById('h-dept').value,
+    shift: document.getElementById('h-shift').value, paid: document.getElementById('h-paid').checked
+  });
+  logAudit('HOLIDAY_ADD', document.getElementById('h-name').value, document.getElementById('h-date').value);
+  saveDB(); closeModal(); renderView(); showToast('Holiday added');
+}
+function deleteHoliday(id) {
+  DB.holidays = DB.holidays.filter(h => h.id !== id);
+  logAudit('HOLIDAY_DELETE', id, 'Deleted holiday');
+  saveDB(); renderView(); showToast('Holiday deleted');
+}
+function toggleOptionalHoliday(holId) {
+  const idx = DB.optionalHolidayPicks.findIndex(p => p.empId === SESSION.user.id && p.holId === holId);
+  if (idx > -1) DB.optionalHolidayPicks.splice(idx, 1);
+  else {
+    const myCount = DB.optionalHolidayPicks.filter(p => p.empId === SESSION.user.id).length;
+    if (myCount >= 2) return showToast('Max 2 optional holidays allowed per year');
+    DB.optionalHolidayPicks.push({ empId: SESSION.user.id, holId, year: new Date().getFullYear() });
+  }
+  saveDB(); renderView(); showToast('Optional holiday preference updated');
+}
+function copyLastYearHolidays() {
+  const nextYr = Number(HOL_MONTH.split('-')[0]) + 1;
+  let added = 0;
+  DB.holidays.filter(h => h.date.startsWith(HOL_MONTH.split('-')[0])).forEach(h => {
+    const nd = nextYr + h.date.slice(4);
+    if (!DB.holidays.some(x => x.date === nd)) {
+      DB.holidays.push({ ...h, id: 'HOL-' + Date.now() + added, date: nd });
+      added++;
+    }
+  });
+  logAudit('HOLIDAY_COPY', String(nextYr), `Copied ${added} holidays to ${nextYr}`);
+  saveDB(); renderView(); showToast(`Copied ${added} holidays to ${nextYr}`);
+}
+function importHolidaysExcel(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const wb = XLSX.read(ev.target.result, { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    rows.forEach((r, i) => {
+      if (r.Date && r.Name) DB.holidays.push({ id: 'HOL-' + Date.now() + i, date: String(r.Date), name: String(r.Name), type: r.Type || 'Company', location: 'ALL', dept: 'ALL', shift: 'ALL', paid: true });
+    });
+    logAudit('HOLIDAY_IMPORT', file.name, `Imported ${rows.length} holidays`);
+    saveDB(); renderView(); showToast(`Imported ${rows.length} holidays from Excel`);
+  };
+  reader.readAsArrayBuffer(file);
+}
+function announceHolidays() {
+  DB.employees.forEach(e => sendNotification(e, 'Email & WhatsApp', 'Upcoming Holiday Calendar', 'Check your CoreHRMS portal for upcoming holidays.'));
+  saveDB(); showToast('Holiday announcement sent via Email & WhatsApp!');
+}
+
+/* ============================================================================
+   7. SECTION 12B: CALL CENTER DUTY ROSTER, AUTO-GENERATE, FAIRNESS & SWAPS
+   ============================================================================ */
+let ROS_MONTH = currentMonthStr(), ROS_TAB = 'grid';
+
+function renderRoster(el) {
+  const [yr, mo] = ROS_MONTH.split('-').map(Number);
+  const days = new Date(yr, mo, 0).getDate();
+  const emps = isEmployee() ? [SESSION.user] : getVisibleEmployees();
+  const isPub = DB.rosterPublishedMonths.includes(ROS_MONTH);
+
+  // Fairness calculation
+  const fairness = emps.map(e => {
+    let m = 0, ev = 0, n = 0, wo = 0, hw = 0;
+    for (let d = 1; d <= days; d++) {
+      const ds = `${ROS_MONTH}-${String(d).padStart(2,'0')}`;
+      const code = DB.roster[`${e.id}_${ds}`]?.code || '';
+      if (code === 'M') m++; else if (code === 'E') ev++; else if (code === 'N') n++; else if (code === 'WO') wo++;
+      if (['M','E','N','G'].includes(code) && DB.holidays.some(h => h.date === ds)) hw++;
+    }
+    return { emp: e, m, ev, n, wo, hw, total: m + ev + n };
+  });
+
+  el.innerHTML = `
+    <div class="sub-tabs">
+      <button class="sub-tab ${ROS_TAB==='grid'?'active':''}" onclick="ROS_TAB='grid'; renderView();">🗓️ Roster Grid ${isPub?'(Published ✅)':'(Draft)'}</button>
+      <button class="sub-tab ${ROS_TAB==='fairness'?'active':''}" onclick="ROS_TAB='fairness'; renderView();">⚖️ Fairness Dashboard</button>
+      <button class="sub-tab ${ROS_TAB==='swaps'?'active':''}" onclick="ROS_TAB='swaps'; renderView();">🔄 Shift Swaps (${DB.shiftSwaps.filter(s=>s.status==='Pending').length})</button>
+    </div>
+
+    ${ROS_TAB === 'grid' ? `
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="month" value="${ROS_MONTH}" onchange="ROS_MONTH=this.value; renderView();" style="width:auto;" />
+            ${isAdmin() ? `
+              <button class="btn btn-primary btn-sm" onclick="openAutoRosterModal()">⚡ Auto-Generate Roster</button>
+              <button class="btn btn-success btn-sm" onclick="publishRoster()">📢 Publish Roster</button>
+              <button class="btn btn-outline btn-sm" onclick="seed30Agents()">👥 Seed 30 Call Center Agents (Test)</button>
+            ` : ''}
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="exportRosterExcel()">⬇ Excel</button>
+            <button class="btn btn-outline btn-sm" onclick="exportRosterPDF()">⬇ PDF</button>
+          </div>
+        </div>
+        <p style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">Legend: <span class="badge rc-M">M Morning</span> <span class="badge rc-E">E Evening</span> <span class="badge rc-N">N Night</span> <span class="badge rc-G">G General</span> <span class="badge rc-WO">WO Off</span> <span class="badge rc-H">H Holiday</span> <span class="badge rc-L">L Leave</span> ${isAdmin() ? '• Click any cell to edit/override.' : ''}</p>
+        <div class="table-wrap">
+          <table class="roster-table">
+            <thead>
+              <tr><th style="text-align:left; min-width:130px;">Employee</th>${Array.from({length:days},(_,i)=>`<th>${i+1}</th>`).join('')}</tr>
+            </thead>
+            <tbody>
+              ${emps.map(e => `
+                <tr>
+                  <td style="text-align:left;"><strong>${e.name}</strong><br/><small>${e.id}</small></td>
+                  ${Array.from({length:days},(_,i)=>{
+                    const ds = `${ROS_MONTH}-${String(i+1).padStart(2,'0')}`;
+                    const cell = DB.roster[`${e.id}_${ds}`]?.code || '-';
+                    return `<td class="roster-cell rc-${cell}" onclick="${isAdmin()?`editRosterCell('${e.id}','${ds}')`:''}">${cell}</td>`;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : ROS_TAB === 'fairness' ? `
+      <div class="card">
+        <div class="card-header"><span class="card-title">⚖️ Roster Fairness Dashboard (${ROS_MONTH})</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Employee</th><th>Morning (M)</th><th>Evening (E)</th><th>Night (N)</th><th>Weekly Offs (WO)</th><th>Holidays Worked</th><th>Total Shifts</th></tr></thead>
+            <tbody>
+              ${fairness.map(f => `<tr><td><strong>${f.emp.name}</strong> (${f.emp.id})</td><td>${f.m}</td><td>${f.ev}</td><td><strong>${f.n}</strong></td><td>${f.wo}</td><td>${f.hw}</td><td><span class="badge b-info">${f.total}</span></td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : `
+      <div class="card">
+        <div class="card-header"><span class="card-title">Request a Shift Swap</span></div>
+        <form onsubmit="requestShiftSwap(event)">
+          <div class="form-row">
+            <div class="form-group"><label>Swap With Colleague</label><select id="sw-to">${DB.employees.filter(e=>e.id!==SESSION.user.id).map(e=>`<option value="${e.id}">${e.name} (${e.id})</option>`).join('')}</select></div>
+            <div class="form-group"><label>Date</label><input id="sw-date" type="date" value="${todayStr()}" required /></div>
+            <div class="form-group" style="display:flex; align-items:end;"><button type="submit" class="btn btn-primary btn-block">Submit Swap Request</button></div>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Shift Swap Requests</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>From</th><th>To</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${DB.shiftSwaps.map(s => `
+                <tr>
+                  <td>${s.id}</td><td>${getEmp(s.fromEmp)?.name}</td><td>${getEmp(s.toEmp)?.name}</td><td>${s.date}</td>
+                  <td><span class="badge ${s.status==='Approved'?'b-success':s.status==='Rejected'?'b-danger':'b-warning'}">${s.status}</span></td>
+                  <td>${(isAdmin()||isSupervisor()) && s.status==='Pending' ? `<button class="btn btn-success btn-sm" onclick="decideSwap('${s.id}','Approved')">✓ Approve</button> <button class="btn btn-danger btn-sm" onclick="decideSwap('${s.id}','Rejected')">✕</button>` : '-'}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No swap requests.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `}
+  `;
+}
+
+function openAutoRosterModal() {
+  const r = DB.rosterRules;
+  openModal(`Auto-Generate Roster (${ROS_MONTH})`, `
+    <form onsubmit="runAutoRoster(event)">
+      <div class="form-row">
+        <div class="form-group"><label>Min Morning / Day</label><input id="ar-m" type="number" value="${r.minM}" required /></div>
+        <div class="form-group"><label>Min Evening / Day</label><input id="ar-e" type="number" value="${r.minE}" required /></div>
+        <div class="form-group"><label>Min Night / Day</label><input id="ar-n" type="number" value="${r.minN}" required /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Min Rest Gap (Hours)</label><input id="ar-rest" type="number" value="${r.minRestHrs}" /></div>
+        <div class="form-group"><label>Max Consecutive Nights</label><input id="ar-maxN" type="number" value="${r.maxConsecNights}" /></div>
+        <div class="form-group"><label>Rotation Pattern</label><select id="ar-rot"><option ${r.rotation==='Weekly'?'selected':''}>Weekly</option><option ${r.rotation==='Monthly'?'selected':''}>Monthly</option></select></div>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Respects approved leaves, holidays, 1-in-7 rotational weekly offs, equal M/E/N distribution, and prevents Night → Morning transitions.</p>
+      <button type="submit" class="btn btn-success btn-block">⚡ Generate Balanced Roster</button>
+    </form>
+  `);
+}
+
+function runAutoRoster(e) {
+  e.preventDefault();
+  DB.rosterRules = {
+    minM: Number(document.getElementById('ar-m').value),
+    minE: Number(document.getElementById('ar-e').value),
+    minN: Number(document.getElementById('ar-n').value),
+    minRestHrs: Number(document.getElementById('ar-rest').value),
+    maxConsecNights: Number(document.getElementById('ar-maxN').value),
+    rotation: document.getElementById('ar-rot').value
+  };
+  const [yr, mo] = ROS_MONTH.split('-').map(Number);
+  const days = new Date(yr, mo, 0).getDate();
+  const cycle = ['M', 'E', 'N'];
+  const activeEmps = DB.employees.filter(x => x.status !== 'Exited');
+
+  activeEmps.forEach((emp, idx) => {
+    const woDay = idx % 7; // Staggered 1-in-7 rotational weekly off
+    let consecNights = 0;
+    for (let d = 1; d <= days; d++) {
+      const ds = `${ROS_MONTH}-${String(d).padStart(2,'0')}`;
+      const key = `${emp.id}_${ds}`;
+      // Respect Approved Leave
+      if (DB.leaves.some(l => l.empId === emp.id && l.status === 'Approved' && ds >= l.from && ds <= l.to)) {
+        DB.roster[key] = { code: 'L' }; consecNights = 0; continue;
+      }
+      // Respect Holidays for Back Office
+      if (emp.shift === 'G' && DB.holidays.some(h => h.date === ds)) {
+        DB.roster[key] = { code: 'H' }; continue;
+      }
+      if (emp.shift === 'G') {
+        const dow = new Date(yr, mo - 1, d).getDay();
+        DB.roster[key] = { code: dow === 0 ? 'WO' : 'G' };
+        continue;
+      }
+      // Rotational Weekly Off (1 in 7)
+      if ((d - 1) % 7 === woDay) {
+        DB.roster[key] = { code: 'WO' }; consecNights = 0; continue;
+      }
+      // Fair Weekly or Monthly Rotation (M -> E -> N)
+      const block = DB.rosterRules.rotation === 'Weekly' ? Math.floor((d - 1) / 7) : 0;
+      let shiftCode = cycle[(idx + block) % 3];
+      // Prevent Night -> Morning violation & max consecutive nights
+      const prevDs = `${ROS_MONTH}-${String(d - 1).padStart(2,'0')}`;
+      const prevCode = d > 1 ? DB.roster[`${emp.id}_${prevDs}`]?.code : '';
+      if (prevCode === 'N' && shiftCode === 'M') shiftCode = 'E';
+      if (shiftCode === 'N' && consecNights >= DB.rosterRules.maxConsecNights) { shiftCode = 'WO'; consecNights = 0; }
+      else if (shiftCode === 'N') consecNights++; else consecNights = 0;
+      DB.roster[key] = { code: shiftCode };
+    }
+  });
+  logAudit('ROSTER_AUTOGEN', ROS_MONTH, `Auto-generated for ${activeEmps.length} employees (${DB.rosterRules.rotation})`);
+  saveDB(); closeModal(); renderView(); showToast(`Balanced roster generated for ${activeEmps.length} employees!`);
+}
+
+function editRosterCell(empId, ds) {
+  const cur = DB.roster[`${empId}_${ds}`]?.code || 'M';
+  const next = prompt(`Assign shift for ${getEmp(empId).name} on ${ds} (M, E, N, G, WO, H, L):`, cur);
+  if (!next) return;
+  const code = next.trim().toUpperCase();
+  // Check Night -> Morning rule violation
+  const prevDate = new Date(ds); prevDate.setDate(prevDate.getDate() - 1);
+  const prevCode = DB.roster[`${empId}_${prevDate.toISOString().split('T')[0]}`]?.code;
+  let reason = '';
+  if (prevCode === 'N' && code === 'M') {
+    reason = prompt('⚠️ RULE WARNING: Night shift followed by Morning violates 11-hour rest gap! Enter Admin Override Reason to proceed:');
+    if (!reason) return showToast('Override cancelled');
+  }
+  DB.roster[`${empId}_${ds}`] = { code, overrideReason: reason };
+  if (DB.rosterPublishedMonths.includes(ROS_MONTH)) {
+    sendNotification(getEmp(empId), 'Email & WhatsApp', 'Shift Changed', `Your shift on ${ds} was updated to ${code}`);
+  }
+  logAudit('ROSTER_EDIT', `${empId}_${ds}`, `Set to ${code}${reason ? ' (Override: '+reason+')' : ''}`);
+  saveDB(); renderView(); showToast(`Updated ${ds} to ${code}`);
+}
+
+function publishRoster() {
+  if (!DB.rosterPublishedMonths.includes(ROS_MONTH)) DB.rosterPublishedMonths.push(ROS_MONTH);
+  DB.employees.forEach(e => sendNotification(e, 'Email & WhatsApp', `Roster Published (${ROS_MONTH})`, 'View My Roster in CoreHRMS.'));
+  logAudit('ROSTER_PUBLISH', ROS_MONTH, 'Published roster & notified employees');
+  saveDB(); renderView(); showToast(`Roster ${ROS_MONTH} published & staff notified!`);
+}
+
+function seed30Agents() {
+  const base = DB.employees.length;
+  for (let i = 1; i <= 30; i++) {
+    const id = 'EMP-' + (2000 + base + i);
+    const mob = String(9100000000 + base + i);
+    DB.employees.push({
+      id, name: `Agent ${i}`, role: 'Employee', mobile: mob, email: `agent${base+i}@apexenterprise.in`,
+      dob: '1997-06-15', gender: i <= 10 ? 'Female' : 'Male', fatherName: 'Parent', address: 'Bhubaneswar',
+      emergencyContact: '9000000000', aadhaarRef: '[Aadhaar Redacted]', pan: `ABCDE${String(1000+i).slice(-4)}A`,
+      dept: 'Customer Care', designation: 'Call Center Agent', location: 'Bhubaneswar - IDCO Tower',
+      shift: ['M','E','N'][i % 3], reportingManager: 'EMP-1002', joinDate: todayStr(), grossSalary: 18500,
+      bankAcc: 'SBIN0001234', uan: 'NA', status: 'Confirmed', dpdpConsent: true, photo: '', signature: '',
+      leaveBal: { CL: 12, SL: 7, EL: 12, CO: 0 }, timeline: [{ date: todayStr(), event: 'Seeded for 30-agent roster test' }]
+    });
+  }
+  logAudit('SEED_30_AGENTS', 'Roster', 'Added 30 call center agents');
+  saveDB(); renderView(); showToast('30 Call Center Agents added! Click Auto-Generate Roster.');
+}
+
+function requestShiftSwap(e) {
+  e.preventDefault();
+  DB.shiftSwaps.unshift({ id: 'SWP-' + Date.now(), fromEmp: SESSION.user.id, toEmp: document.getElementById('sw-to').value, date: document.getElementById('sw-date').value, status: 'Pending' });
+  saveDB(); renderView(); showToast('Shift swap request submitted');
+}
+function decideSwap(id, status) {
+  const s = DB.shiftSwaps.find(x => x.id === id);
+  s.status = status;
+  if (status === 'Approved') {
+    const k1 = `${s.fromEmp}_${s.date}`, k2 = `${s.toEmp}_${s.date}`;
+    const tmp = DB.roster[k1]; DB.roster[k1] = DB.roster[k2] || { code: 'M' }; DB.roster[k2] = tmp || { code: 'E' };
+    sendNotification(getEmp(s.fromEmp), 'Email & WhatsApp', 'Shift Swap Approved', `Swapped on ${s.date}`);
+  }
+  logAudit('SWAP_' + status.toUpperCase(), id, `${s.fromEmp} <-> ${s.toEmp} on ${s.date}`);
+  saveDB(); renderView(); showToast(`Swap ${status}`);
+}
+
+function exportRosterExcel() {
+  const [yr, mo] = ROS_MONTH.split('-').map(Number);
+  const days = new Date(yr, mo, 0).getDate();
+  const rows = DB.employees.map(e => {
+    const o = { EmpID: e.id, Name: e.name, Dept: e.dept };
+    for (let d = 1; d <= days; d++) o[`Day ${d}`] = DB.roster[`${e.id}_${ROS_MONTH}-${String(d).padStart(2,'0')}`]?.code || '-';
+    return o;
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), `Roster_${ROS_MONTH}`);
+  XLSX.writeFile(wb, `Duty_Roster_${ROS_MONTH}.xlsx`);
+  logAudit('EXPORT_ROSTER_XLSX', ROS_MONTH, `Exported ${rows.length} rows`);
+  showToast('Roster Excel downloaded');
+}
+function exportRosterPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('landscape');
+  doc.text(`Duty Roster — ${ROS_MONTH}`, 14, 14);
+  doc.autoTable({ startY: 20, head: [['ID','Name','Day 1','Day 2','Day 3','Day 4','Day 5','Day 6','Day 7']], body: DB.employees.slice(0, 35).map(e => [e.id, e.name, ...Array.from({length:7},(_,i)=>DB.roster[`${e.id}_${ROS_MONTH}-0${i+1}`]?.code||'-')]) });
+  doc.save(`Duty_Roster_${ROS_MONTH}.pdf`);
+  logAudit('EXPORT_ROSTER_PDF', ROS_MONTH, 'Exported Roster PDF');
+  showToast('Roster PDF downloaded');
+}
+
+/* ============================================================================
+   8. SECTION 13: ATTENDANCE LINKED TO ROSTER & REGULARIZATION
+   ============================================================================ */
+let ATT_DATE = todayStr();
+
+function renderAttendance(el) {
+  const emps = getVisibleEmployees();
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Attendance Linked to Roster (${ATT_DATE})</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="date" value="${ATT_DATE}" onchange="ATT_DATE=this.value; renderView();" style="width:auto;" />
+          ${isEmployee() ? `<button class="btn btn-success btn-sm" onclick="essPunch('in')">🟢 Punch In</button><button class="btn btn-danger btn-sm" onclick="essPunch('out')">🔴 Punch Out</button><button class="btn btn-outline btn-sm" onclick="openRegularizeModal()">📝 Regularize</button>` : ''}
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Employee</th><th>Roster Shift</th><th>In / Out</th><th>Hrs / Late / OT</th><th>Status</th>${!isEmployee()?'<th>Action</th>':''}</tr></thead>
+          <tbody>
+            ${emps.map(e => {
+              const rosCode = DB.roster[`${e.id}_${ATT_DATE}`]?.code || e.shift;
+              const rec = DB.attendance.find(a => a.empId === e.id && a.date === ATT_DATE);
+              const autoStatus = rec ? rec.status : rosCode === 'WO' ? 'Weekly Off' : rosCode === 'H' ? 'Holiday' : rosCode === 'L' ? 'Leave' : 'Absent';
+              return `
+                <tr>
+                  <td><strong>${e.name}</strong><br/><small>${e.id}</small></td>
+                  <td><span class="badge rc-${rosCode}">${rosCode} (${getShift(rosCode).start})</span></td>
+                  <td>${rec ? `${rec.inTime||'--'} / ${rec.outTime||'--'}` : '-- / --'}</td>
+                  <td><small>${rec ? `${rec.workHours}h | Late: ${rec.lateMin}m | OT: ${rec.overtime}h` : '-'}</small></td>
+                  <td><span class="badge ${autoStatus==='Present'?'b-success':autoStatus==='Absent'?'b-danger':'b-info'}">${autoStatus}</span></td>
+                  ${!isEmployee() ? `<td><button class="btn btn-success btn-sm" onclick="adminMarkAtt('${e.id}','Present')">P</button> <button class="btn btn-danger btn-sm" onclick="adminMarkAtt('${e.id}','Absent')">A</button></td>` : ''}
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Attendance Regularization Requests (${DB.regularizations.length})</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Employee</th><th>Date</th><th>Requested In/Out</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            ${DB.regularizations.map(r => `
+              <tr>
+                <td>${getEmp(r.empId)?.name}</td><td>${r.date}</td><td>${r.reqIn} – ${r.reqOut}</td><td>${r.reason}</td>
+                <td><span class="badge ${r.status==='Approved'?'b-success':r.status==='Rejected'?'b-danger':'b-warning'}">${r.status}</span></td>
+                <td>${!isEmployee() && r.status==='Pending' ? `<button class="btn btn-success btn-sm" onclick="decideReg('${r.id}','Approved')">✓</button> <button class="btn btn-danger btn-sm" onclick="decideReg('${r.id}','Rejected')">✕</button>` : '-'}</td>
+              </tr>
+            `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">No regularization requests.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function essPunch(type) {
+  const emp = SESSION.user, t = todayStr(), now = new Date().toTimeString().slice(0, 5);
+  const rosCode = DB.roster[`${emp.id}_${t}`]?.code || emp.shift;
+  const sh = getShift(rosCode);
+  let rec = DB.attendance.find(a => a.empId === emp.id && a.date === t);
+  if (type === 'in') {
+    const [shH, shM] = sh.start.split(':').map(Number);
+    const [nH, nM] = now.split(':').map(Number);
+    const lateMin = Math.max(0, (nH * 60 + nM) - (shH * 60 + shM) - (sh.graceMin || 10));
+    if (!rec) DB.attendance.push({ id: 'ATT-' + Date.now(), empId: emp.id, date: t, shift: rosCode, status: 'Present', inTime: now, outTime: '', workHours: 0, lateMin, earlyMin: 0, overtime: 0, remarks: sh.isNight ? 'Night Shift (Start Date)' : 'Punched In' });
+    else { rec.inTime = now; rec.lateMin = lateMin; }
+    showToast(`Punched In at ${now} (Late: ${lateMin}m)`);
+  } else if (rec) {
+    rec.outTime = now; rec.workHours = 8.5;
+    showToast(`Punched Out at ${now}`);
+  }
+  saveDB(); renderView();
+}
+function adminMarkAtt(empId, status) {
+  const emp = getEmp(empId), rosCode = DB.roster[`${empId}_${ATT_DATE}`]?.code || emp.shift;
+  const sh = getShift(rosCode);
+  let rec = DB.attendance.find(a => a.empId === empId && a.date === ATT_DATE);
+  if (!rec) DB.attendance.push({ id: 'ATT-' + Date.now(), empId, date: ATT_DATE, shift: rosCode, status, inTime: status==='Present'?sh.start:'', outTime: status==='Present'?sh.end:'', workHours: status==='Present'?8.5:0, lateMin: 0, earlyMin: 0, overtime: 0, remarks: 'Admin' });
+  else rec.status = status;
+  saveDB(); renderView(); showToast(`Marked ${status}`);
+}
+function openRegularizeModal() {
+  openModal('Request Attendance Regularization', `
+    <form onsubmit="submitReg(event)">
+      <div class="form-row">
+        <div class="form-group"><label>Date</label><input id="rg-date" type="date" value="${todayStr()}" required /></div>
+        <div class="form-group"><label>Actual In-Time</label><input id="rg-in" type="time" value="09:30" required /></div>
+        <div class="form-group"><label>Actual Out-Time</label><input id="rg-out" type="time" value="18:00" required /></div>
+      </div>
+      <div class="form-group"><label>Reason (Missed punch / biometric issue)</label><input id="rg-reason" required /></div>
+      <button type="submit" class="btn btn-primary btn-block">Submit Request</button>
+    </form>
+  `);
+}
+function submitReg(e) {
+  e.preventDefault();
+  DB.regularizations.unshift({ id: 'REG-' + Date.now(), empId: SESSION.user.id, date: document.getElementById('rg-date').value, reqIn: document.getElementById('rg-in').value, reqOut: document.getElementById('rg-out').value, reason: document.getElementById('rg-reason').value, status: 'Pending' });
+  saveDB(); closeModal(); renderView(); showToast('Regularization submitted');
+}
+function decideReg(id, status) {
+  const r = DB.regularizations.find(x => x.id === id);
+  r.status = status;
+  if (status === 'Approved') {
+    let rec = DB.attendance.find(a => a.empId === r.empId && a.date === r.date);
+    if (!rec) DB.attendance.push({ id: 'ATT-' + Date.now(), empId: r.empId, date: r.date, shift: getEmp(r.empId).shift, status: 'Present', inTime: r.reqIn, outTime: r.reqOut, workHours: 8.5, lateMin: 0, earlyMin: 0, overtime: 0, remarks: 'Regularized' });
+    else { rec.inTime = r.reqIn; rec.outTime = r.reqOut; rec.status = 'Present'; }
+  }
+  logAudit('REGULARIZE_' + status.toUpperCase(), id, `${r.empId} on ${r.date}`);
+  saveDB(); renderView(); showToast(`Regularization ${status}`);
+}
+
+/* ============================================================================
+   9. SECTION 9 (UPDATED): 12 REPORTS & EXPORTS HUB WITH DATE PRESETS
+   ============================================================================ */
+let REP_FROM = currentMonthStr() + '-01', REP_TO = todayStr(), REP_DEPT = 'ALL', REP_SHIFT = 'ALL', REP_EMP = 'ALL', REP_STATUS = 'ALL';
+
+function applyDatePreset(preset) {
+  const d = new Date();
+  const fmt = x => x.toISOString().split('T')[0];
+  if (preset === 'today') { REP_FROM = REP_TO = fmt(d); }
+  else if (preset === 'yesterday') { d.setDate(d.getDate() - 1); REP_FROM = REP_TO = fmt(d); }
+  else if (preset === 'week') { const s = new Date(d); s.setDate(d.getDate() - d.getDay()); REP_FROM = fmt(s); REP_TO = fmt(d); }
+  else if (preset === 'month') { REP_FROM = fmt(new Date(d.getFullYear(), d.getMonth(), 1)); REP_TO = fmt(d); }
+  else if (preset === 'lastmonth') { REP_FROM = fmt(new Date(d.getFullYear(), d.getMonth() - 1, 1)); REP_TO = fmt(new Date(d.getFullYear(), d.getMonth(), 0)); }
+  renderView();
+}
+
+const REPORT_LIST = [
+  { id: 1, name: '1. Attendance Report (Daily / Date Range)', pdf: true },
+  { id: 2, name: '2. Late Coming / Early Going Report', pdf: true },
+  { id: 3, name: '3. Overtime Report', pdf: true },
+  { id: 4, name: '4. Leave Report (Applied, Approved, Rejected, Balance)', pdf: true },
+  { id: 5, name: '5. Shift & Roster Report', pdf: true },
+  { id: 6, name: '6. Holiday & Weekly-Off Report', pdf: true },
+  { id: 7, name: '7. Salary, Payroll & Salary Slip Register', pdf: true },
+  { id: 8, name: '8. Onboarding & Screening Status Report', pdf: false },
+  { id: 9, name: '9. Probation Due & Confirmation Report', pdf: false },
+  { id: 10, name: '10. Joining & Exit (Attrition) Report', pdf: true },
+  { id: 11, name: '11. Document Completeness Report', pdf: false },
+  { id: 12, name: '12. Audit Log Report', pdf: true }
+];
+
+function renderReportsHub(el) {
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-title">Global Report Filters (Applies to All 12 Reports)</span></div>
+      <div class="preset-bar">
+        <button class="btn btn-outline btn-sm" onclick="applyDatePreset('today')">Today</button>
+        <button class="btn btn-outline btn-sm" onclick="applyDatePreset('yesterday')">Yesterday</button>
+        <button class="btn btn-outline btn-sm" onclick="applyDatePreset('week')">This Week</button>
+        <button class="btn btn-outline btn-sm" onclick="applyDatePreset('month')">This Month</button>
+        <button class="btn btn-outline btn-sm" onclick="applyDatePreset('lastmonth')">Last Month</button>
+      </div>
+      <div class="filter-bar">
+        <div><label>From Date</label><input type="date" value="${REP_FROM}" onchange="REP_FROM=this.value;" /></div>
+        <div><label>To Date</label><input type="date" value="${REP_TO}" onchange="REP_TO=this.value;" /></div>
+        <div><label>Department</label><select onchange="REP_DEPT=this.value;"><option value="ALL">All</option>${DB.masters.departments.map(d=>`<option ${REP_DEPT===d?'selected':''}>${d}</option>`).join('')}</select></div>
+        <div><label>Shift</label><select onchange="REP_SHIFT=this.value;"><option value="ALL">All</option>${DB.masters.shifts.map(s=>`<option value="${s.id}" ${REP_SHIFT===s.id?'selected':''}>${s.name}</option>`).join('')}</select></div>
+        <div><label>Employee</label><select onchange="REP_EMP=this.value;"><option value="ALL">All Employees</option>${DB.employees.map(e=>`<option value="${e.id}" ${REP_EMP===e.id?'selected':''}>${e.name}</option>`).join('')}</select></div>
+        <div><label>Status</label><select onchange="REP_STATUS=this.value;"><option value="ALL">All</option><option>Present</option><option>Absent</option><option>Approved</option><option>Pending</option><option>Confirmed</option><option>Exited</option></select></div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      ${REPORT_LIST.map(r => `
+        <div class="card" style="margin:0; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:10px;">${r.name}</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-success btn-sm" onclick="downloadReport(${r.id},'xlsx')">⬇ Excel (.xlsx)</button>
+            ${r.pdf ? `<button class="btn btn-primary btn-sm" onclick="downloadReport(${r.id},'pdf')">⬇ PDF</button>` : ''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Master Data Export & Employee Folder ZIP</span></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-success btn-sm" onclick="exportAllMastersExcel()">📊 All Masters (.xlsx)</button>
+          <button class="btn btn-primary btn-sm" onclick="bulkDownloadVaultZIP()">📦 Bulk All Employee Folders (.zip)</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Recent Audit Log (${DB.auditLogs.length})</span></div>
+        <div style="max-height:140px; overflow-y:auto; font-size:11.5px;">
+          ${DB.auditLogs.slice(0, 10).map(a => `<div style="padding:4px 0; border-bottom:1px solid var(--border);"><b>${a.action}</b> by ${a.actor} • ${a.target} (${a.details}) <span style="color:var(--muted)">${a.at}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function getFilteredEmpsForReport() {
+  return DB.employees.filter(e => (REP_DEPT === 'ALL' || e.dept === REP_DEPT) && (REP_SHIFT === 'ALL' || e.shift === REP_SHIFT) && (REP_EMP === 'ALL' || e.id === REP_EMP));
+}
+
+function downloadReport(id, format) {
+  const emps = getFilteredEmpsForReport();
+  const empIds = new Set(emps.map(e => e.id));
+  let title = REPORT_LIST.find(r => r.id === id).name;
+  let rows = [];
+
+  if (id === 1) rows = DB.attendance.filter(a => a.date >= REP_FROM && a.date <= REP_TO && empIds.has(a.empId)).map(a => ({ Date: a.date, EmpID: a.empId, Name: getEmp(a.empId)?.name, Shift: a.shift, In: a.inTime, Out: a.outTime, Hours: a.workHours, LateMin: a.lateMin, OT: a.overtime, Status: a.status }));
+  else if (id === 2) rows = DB.attendance.filter(a => a.date >= REP_FROM && a.date <= REP_TO && empIds.has(a.empId) && (a.lateMin > 0 || a.earlyMin > 0)).map(a => ({ Date: a.date, EmpID: a.empId, Name: getEmp(a.empId)?.name, LateMin: a.lateMin, EarlyMin: a.earlyMin }));
+  else if (id === 3) rows = DB.overtimeReqs.filter(o => o.date >= REP_FROM && o.date <= REP_TO && empIds.has(o.empId)).map(o => ({ Date: o.date, EmpID: o.empId, Name: getEmp(o.empId)?.name, Hours: o.hours, Reason: o.reason, Status: o.status }));
+  else if (id === 4) rows = DB.leaves.filter(l => l.from >= REP_FROM && l.from <= REP_TO && empIds.has(l.empId)).map(l => ({ ID: l.id, EmpID: l.empId, Name: getEmp(l.empId)?.name, Type: l.type, From: l.from, To: l.to, Days: l.days, Status: l.status }));
+  else if (id === 5) rows = Object.entries(DB.roster).filter(([k]) => { const [eid, dt] = k.split('_'); return empIds.has(eid) && dt >= REP_FROM && dt <= REP_TO; }).map(([k, v]) => { const [eid, dt] = k.split('_'); return { Date: dt, EmpID: eid, Name: getEmp(eid)?.name, AssignedShift: v.code, Override: v.overrideReason || '' }; });
+  else if (id === 6) rows = DB.holidays.filter(h => h.date >= REP_FROM && h.date <= REP_TO).map(h => ({ Date: h.date, Name: h.name, Type: h.type, Paid: h.paid ? 'Yes' : 'No' }));
+  else if (id === 7) rows = emps.map(e => computePayroll(e, REP_FROM.slice(0, 7)));
+  else if (id === 8) rows = emps.map(e => ({ EmpID: e.id, Name: e.name, Dept: e.dept, Status: e.status, JoinDate: e.joinDate }));
+  else if (id === 9) rows = emps.filter(e => e.status === 'Probation (3 months)' || e.status === 'Confirmed').map(e => ({ EmpID: e.id, Name: e.name, JoinDate: e.joinDate, Status: e.status }));
+  else if (id === 10) rows = emps.map(e => ({ EmpID: e.id, Name: e.name, JoinDate: e.joinDate, Status: e.status, ExitRecord: DB.exits.find(x => x.empId === e.id)?.lwd || 'Active' }));
+  else if (id === 11) rows = emps.map(e => { const cnt = DB.documents.filter(d => d.empId === e.id).length; return { EmpID: e.id, Name: e.name, DocsUploaded: cnt, Completeness: cnt >= 2 ? 'Complete' : 'Missing Docs' }; });
+  else if (id === 12) rows = DB.auditLogs.map(a => ({ Time: a.at, Actor: a.actor, Role: a.role, Action: a.action, Target: a.target, Details: a.details }));
+
+  if (!rows.length) rows = [{ Notice: 'No records found for selected filters/date range' }];
+
+  if (format === 'xlsx') {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Report');
+    XLSX.writeFile(wb, `Report_${id}_${REP_FROM}_to_${REP_TO}.xlsx`);
+  } else {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('landscape');
+    doc.setFontSize(13); doc.text(`${title} (${REP_FROM} to ${REP_TO})`, 14, 14);
+    const cols = Object.keys(rows[0]);
+    doc.autoTable({ startY: 20, head: [cols], body: rows.map(r => cols.map(c => String(r[c] ?? ''))) });
+    doc.save(`Report_${id}_${REP_FROM}_to_${REP_TO}.pdf`);
+  }
+  logAudit(`EXPORT_R${id}_${format.toUpperCase()}`, title, `Range: ${REP_FROM} to ${REP_TO} (${rows.length} rows)`);
+  showToast(`Downloaded ${title} (${format.toUpperCase()})`);
+}
+
+function exportAllMastersExcel() {
+  const wb = XLSX.utils.book_new();
+  const add = (n, a) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a.length ? a : [{ Info: 'Empty' }]), n);
+  add('Employees', DB.employees.map(({ photo, signature, timeline, leaveBal, ...r }) => r));
+  add('Departments', DB.masters.departments.map((d, i) => ({ ID: i + 1, Department: d })));
+  add('Designations', DB.masters.designations.map((d, i) => ({ ID: i + 1, Designation: d })));
+  add('Shifts', DB.masters.shifts);
+  add('LeaveTypes', DB.masters.leaveTypes);
+  add('Holidays', DB.holidays);
+  XLSX.writeFile(wb, `CoreHRMS_All_Masters_${todayStr()}.xlsx`);
+  logAudit('EXPORT_ALL_MASTERS', 'Masters', `All 6 masters (${REP_FROM} to ${REP_TO})`);
+  showToast('All Masters Excel exported!');
+}
+
+/* ============================================================================
+   10. LEAVES, PAYROLL (+OVERTIME), EXITS (+NO-DUES), DIRECTORY (+ID CARD QR)
+   ============================================================================ */
+function renderLeaves(el) {
+  const visIds = new Set(getVisibleEmployees().map(e => e.id));
+  const leaves = DB.leaves.filter(l => visIds.has(l.empId));
+  const me = SESSION.user;
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-title">Apply Leave (Bal: CL ${me.leaveBal.CL} | SL ${me.leaveBal.SL} | EL ${me.leaveBal.EL} | Comp-Off ${me.leaveBal.CO||0})</span></div>
+      <form onsubmit="applyLeave(event)">
+        <div class="form-row">
+          <div class="form-group"><label>Type</label><select id="lv-type">${DB.masters.leaveTypes.map(t=>`<option value="${t.code}">${t.name}</option>`).join('')}</select></div>
+          <div class="form-group"><label>From</label><input id="lv-from" type="date" value="${todayStr()}" required /></div>
+          <div class="form-group"><label>To</label><input id="lv-to" type="date" value="${todayStr()}" required /></div>
+          <div class="form-group"><label>Reason *</label><input id="lv-reason" required /></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Submit Leave</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Leave Queue (Supervisor → HR Approval)</span></div>
+      <div class="table-wrap"><table><thead><tr><th>ID</th><th>Employee</th><th>Type & Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        ${leaves.map(l => {
+          const emp = getEmp(l.empId) || { name: l.empId };
+          return `<tr><td>${l.id}</td><td>${emp.name}</td><td>${l.type} (${l.from} to ${l.to})</td><td><span class="badge ${l.status==='Approved'?'b-success':'b-warning'}">${l.status}</span></td>
+          <td>${isSupervisor()&&l.status==='Pending Supervisor'?`<button class="btn btn-success btn-sm" onclick="decideLeave('${l.id}','Pending HR')">Sup ✓</button>`:''} ${isAdmin()&&l.status.startsWith('Pending')?`<button class="btn btn-success btn-sm" onclick="decideLeave('${l.id}','Approved')">Final ✓</button> <button class="btn btn-danger btn-sm" onclick="decideLeave('${l.id}','Rejected')">✕</button>`:''}</td></tr>`;
+        }).join('')}
+      </tbody></table></div>
+    </div>
+  `;
+}
+function applyLeave(e) {
+  e.preventDefault();
+  const f = document.getElementById('lv-from').value, t = document.getElementById('lv-to').value;
+  if (DB.holidays.some(h => h.date === f)) return showToast('Selected date is a Holiday — no leave deduction needed!');
+  const days = Math.max(1, Math.round((new Date(t) - new Date(f)) / 86400000) + 1);
+  DB.leaves.unshift({ id: 'LEV-' + Date.now(), empId: SESSION.user.id, type: document.getElementById('lv-type').value, from: f, to: t, days, reason: document.getElementById('lv-reason').value, status: 'Pending Supervisor', appliedOn: todayStr() });
+  saveDB(); renderView(); showToast('Leave submitted');
+}
+function decideLeave(id, st) {
+  const l = DB.leaves.find(x => x.id === id), emp = getEmp(l.empId);
+  l.status = st;
+  if (st === 'Approved') {
+    emp.leaveBal[l.type] = Math.max(0, (emp.leaveBal[l.type] || 0) - l.days);
+    DB.roster[`${emp.id}_${l.from}`] = { code: 'L' };
+  }
+  sendNotification(emp, 'Email & WhatsApp', `Leave ${st}`, `Leave ${l.id} is now ${st}`);
+  saveDB(); renderView(); showToast(`Leave ${st}`);
+}
+
+function computePayroll(emp, monthStr) {
+  const [yr, mo] = monthStr.split('-').map(Number);
+  const daysInMonth = new Date(yr, mo, 0).getDate();
+  const abs = DB.attendance.filter(a => a.empId === emp.id && a.date.startsWith(monthStr) && a.status === 'Absent').length;
+  const otHrs = DB.overtimeReqs.filter(o => o.empId === emp.id && o.date.startsWith(monthStr) && o.status === 'Approved').reduce((s, o) => s + Number(o.hours), 0);
+  const otPay = Math.round(otHrs * (emp.grossSalary / (daysInMonth * 8)) * 1.5);
+  const earnedGross = Math.round((emp.grossSalary / daysInMonth) * (daysInMonth - abs)) + otPay;
+  const pf = Math.round(Math.min(earnedGross * 0.5, 15000) * 0.12);
+  const esi = emp.grossSalary <= 21000 ? Math.ceil(earnedGross * 0.0075) : 0;
+  const pt = earnedGross > 15000 ? 200 : 0;
+  return { empId: emp.id, name: emp.name, month: monthStr, earnedGross, otHrs, otPay, pf, esi, pt, netPay: Math.max(0, earnedGross - pf - esi - pt) };
+}
+
+function renderPayroll(el) {
+  const emps = isAdmin() ? DB.employees : [SESSION.user];
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Payroll & Overtime (${currentMonthStr()})</span>
+        ${isAdmin() ? `<button class="btn btn-success btn-sm" onclick="runMonthlyPayroll()">⚡ Process & Auto-Send Slips</button>` : `<button class="btn btn-outline btn-sm" onclick="openOTModal()">+ Log Overtime</button>`}
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Employee</th><th>OT Hrs / Pay</th><th>Earned Gross</th><th>Deductions</th><th>Net Pay</th><th>Payslip</th></tr></thead><tbody>
+        ${emps.map(e => { const p = computePayroll(e, currentMonthStr()); return `<tr><td><strong>${e.name}</strong></td><td>${p.otHrs}h (${fmtINR(p.otPay)})</td><td>${fmtINR(p.earnedGross)}</td><td>${fmtINR(p.pf+p.esi+p.pt)}</td><td><strong style="color:var(--success)">${fmtINR(p.netPay)}</strong></td><td><button class="btn btn-primary btn-sm" onclick="generatePayslipPDF('${e.id}','${currentMonthStr()}',false)">📄 PDF</button></td></tr>`; }).join('')}
+      </tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Overtime Approvals (Feeds Payroll)</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Date</th><th>Hours</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        ${DB.overtimeReqs.map(o => `<tr><td>${getEmp(o.empId)?.name}</td><td>${o.date}</td><td>${o.hours}h</td><td>${o.reason}</td><td><span class="badge ${o.status==='Approved'?'b-success':'b-warning'}">${o.status}</span></td><td>${isAdmin()&&o.status==='Pending'?`<button class="btn btn-success btn-sm" onclick="decideOT('${o.id}','Approved')">✓</button> <button class="btn btn-danger btn-sm" onclick="decideOT('${o.id}','Rejected')">✕</button>`:'-'}</td></tr>`).join('')}
+      </tbody></table></div>
+    </div>
+  `;
+}
+function openOTModal() {
+  openModal('Log Overtime', `<form onsubmit="saveOT(event)"><div class="form-row"><div class="form-group"><label>Date</label><input id="ot-d" type="date" value="${todayStr()}" required /></div><div class="form-group"><label>Hours</label><input id="ot-h" type="number" step="0.5" value="2" required /></div></div><div class="form-group"><label>Reason</label><input id="ot-r" required /></div><button class="btn btn-primary btn-block">Submit OT</button></form>`);
+}
+function saveOT(e) { e.preventDefault(); DB.overtimeReqs.unshift({ id: 'OT-' + Date.now(), empId: SESSION.user.id, date: document.getElementById('ot-d').value, hours: Number(document.getElementById('ot-h').value), reason: document.getElementById('ot-r').value, status: 'Pending' }); saveDB(); closeModal(); renderView(); showToast('OT logged'); }
+function decideOT(id, st) { const o = DB.overtimeReqs.find(x => x.id === id); o.status = st; logAudit('OT_' + st.toUpperCase(), id, `${o.hours}h for ${o.empId}`); saveDB(); renderView(); showToast(`OT ${st}`); }
+function runMonthlyPayroll() {
+  DB.employees.forEach(e => {
+    const url = generatePayslipPDF(e.id, currentMonthStr(), true);
+    DB.documents.push({ id: 'DOC-' + Date.now() + Math.floor(Math.random()*999), empId: e.id, category: 'Salary Slips', fileName: `Slip_${e.id}_${currentMonthStr()}.pdf`, mime: 'application/pdf', dataEnc: encryptPayload(url), version: 1, status: 'Approved', remarks: 'Payroll Run', uploadedBy: SESSION.user.name, updatedAt: todayStr(), history: [{ v: 1, by: SESSION.user.name, at: nowISO(), note: 'Auto-generated' }] });
+    sendNotification(e, 'Email & WhatsApp', `Salary Slip ${currentMonthStr()}`, 'Saved to Vault & emailed');
+  });
+  saveDB(); showToast('Payroll processed & slips sent!');
+}
+
+/* -------------------- EXIT MODULE (NO-DUES & RELIEVING LETTER) -------------------- */
+function renderExits(el) {
+  const list = isAdmin() ? DB.exits : DB.exits.filter(x => x.empId === SESSION.user.id);
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-title">Resignation, Notice Period & No-Dues Clearance</span><button class="btn btn-danger btn-sm" onclick="openExitModal()">+ Submit Resignation</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Employee</th><th>LWD (Notice)</th><th>No-Dues (IT/Fin/Admin/HR)</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        ${list.map(x => `<tr><td><strong>${getEmp(x.empId)?.name}</strong></td><td>${x.lwd} (${x.noticeDays}d)</td><td>${x.noDues.it?'✅':'⏳'} ${x.noDues.fin?'✅':'⏳'} ${x.noDues.admin?'✅':'⏳'} ${x.noDues.hr?'✅':'⏳'}</td><td><span class="badge ${x.status==='Completed'?'b-success':'b-warning'}">${x.status}</span></td>
+        <td>${isAdmin()&&x.status!=='Completed'?`<button class="btn btn-success btn-sm" onclick="finalizeExit('${x.id}')">✓ Clear No-Dues & Send Letter</button>`:`<button class="btn btn-outline btn-sm" onclick="generateRelievingPDF('${x.id}')">📄 Relieving PDF</button>`}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">No exit records.</td></tr>'}
+      </tbody></table></div>
+    </div>
+  `;
+}
+function openExitModal() {
+  openModal('Submit Resignation', `<form onsubmit="saveExit(event)"><div class="form-row"><div class="form-group"><label>Last Working Day</label><input id="ex-lwd" type="date" value="${todayStr()}" required /></div><div class="form-group"><label>Notice Period (Days)</label><input id="ex-not" type="number" value="30" required /></div></div><div class="form-group"><label>Reason</label><input id="ex-rsn" required /></div><button class="btn btn-danger btn-block">Submit Resignation</button></form>`);
+}
+function saveExit(e) { e.preventDefault(); DB.exits.unshift({ id: 'EXT-' + Date.now(), empId: SESSION.user.id, reqDate: todayStr(), lwd: document.getElementById('ex-lwd').value, noticeDays: Number(document.getElementById('ex-not').value), reason: document.getElementById('ex-rsn').value, noDues: { it: false, fin: false, admin: false, hr: false }, status: 'In Notice' }); saveDB(); closeModal(); renderView(); showToast('Resignation submitted'); }
+function finalizeExit(id) {
+  const x = DB.exits.find(i => i.id === id), emp = getEmp(x.empId);
+  x.noDues = { it: true, fin: true, admin: true, hr: true }; x.status = 'Completed'; emp.status = 'Exited';
+  sendNotification(emp, 'Email & WhatsApp', 'Experience & Relieving Letter', 'No-dues cleared; Relieving Letter sent.');
+  logAudit('EXIT_COMPLETE', emp.id, 'No-dues cleared & Relieving Letter issued');
+  saveDB(); renderView(); showToast('Exit completed & Relieving Letter sent!');
+}
+
+/* -------------------- DIRECTORY, ORG CHART & ID CARD PDF (WITH QR) -------------------- */
+function renderDirectoryAndOrg(el) {
+  const supers = DB.employees.filter(e => e.role === 'Super Admin');
+  const mgrs = DB.employees.filter(e => e.role === 'HR Admin' || e.role === 'Supervisor Admin');
+  const staff = DB.employees.filter(e => e.role === 'Employee').slice(0, 12);
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-title">Employee Directory (${DB.employees.length})</span></div>
+      <div class="grid-3">
+        ${DB.employees.slice(0, 15).map(e => `
+          <div class="card" style="margin:0; cursor:pointer;" onclick="openEmployeeProfile('${e.id}')">
+            <div style="display:flex; gap:10px; align-items:center;">${avatarHTML(e, true)}<div><strong>${e.name}</strong><br/><small>${e.designation} • ${e.dept}</small><br/><small>📞 ${e.mobile}</small></div></div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Interactive Org Chart</span></div>
+      <div class="org-tree">
+        <div class="org-level">${supers.map(e=>`<div class="org-node" onclick="openEmployeeProfile('${e.id}')"><b>${e.name}</b><br/><small>${e.designation}</small></div>`).join('')}</div>
+        <div class="org-connector"></div>
+        <div class="org-level">${mgrs.map(e=>`<div class="org-node" onclick="openEmployeeProfile('${e.id}')"><b>${e.name}</b><br/><small>${e.designation}</small></div>`).join('')}</div>
+        <div class="org-connector"></div>
+        <div class="org-level">${staff.map(e=>`<div class="org-node" onclick="openEmployeeProfile('${e.id}')"><b>${e.name}</b><br/><small>${e.designation}</small></div>`).join('')}</div>
+      </div>
+    </div>
+  `;
+}
+
+function openEmployeeProfile(empId) {
+  const e = getEmp(empId);
+  openModal(`Profile — ${e.name} (${e.id})`, `
+    <div style="display:flex; gap:14px; align-items:center; margin-bottom:14px;">
+      ${avatarHTML(e, true)}
+      <div>
+        <h3>${e.name} <span class="badge b-info">${e.status}</span></h3>
+        <p style="font-size:12.5px; color:var(--muted);">${e.designation} • ${e.dept} • ${e.location}</p>
+        <p style="font-size:12.5px;">📞 ${e.mobile} | 📧 ${e.email}</p>
+        <button class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="generateIDCardPDF('${e.id}')">🪪 Download ID Card PDF (with QR)</button>
+      </div>
+    </div>
+    ${(isAdmin() || SESSION.user.id === empId) ? `<p style="font-size:12.5px; margin-bottom:10px;"><b>PAN:</b> ${maskPAN(e.pan)} | <b>Gross:</b> ${fmtINR(e.grossSalary)} | <b>Bank:</b> ${e.bankAcc}</p>` : ''}
+    <div class="timeline">${(e.timeline||[]).map(t=>`<div class="tl-item"><b>${t.event}</b> <small style="color:var(--muted)">(${t.date})</small></div>`).join('')}</div>
+  `);
+}
+
+function generateIDCardPDF(empId) {
+  const e = getEmp(empId);
+  const qrBox = document.getElementById('qr-hidden');
+  qrBox.innerHTML = '';
+  new QRCode(qrBox, { text: `CoreHRMS|${e.id}|${e.name}|${e.mobile}`, width: 90, height: 90 });
+  setTimeout(() => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: [86, 54], orientation: 'landscape' });
+    doc.setFillColor(79, 70, 229); doc.rect(0, 0, 86, 13, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFontSize(9); doc.text(COMPANY.name, 4, 8);
+    doc.setTextColor(15, 23, 42); doc.setFontSize(10); doc.text(e.name, 4, 22);
+    doc.setFontSize(8); doc.text(`${e.designation} (${e.dept})`, 4, 27);
+    doc.text(`ID: ${e.id} | Mob: ${e.mobile}`, 4, 33);
+    doc.text(`Location: ${e.location}`, 4, 39);
+    const canvas = qrBox.querySelector('canvas');
+    if (canvas) doc.addImage(canvas.toDataURL('image/png'), 'PNG', 60, 18, 22, 22);
+    doc.save(`ID_Card_${e.id}.pdf`);
+    logAudit('EXPORT_IDCARD', e.id, 'Generated ID Card PDF with QR');
+    showToast(`ID Card PDF generated for ${e.name}`);
+  }, 150);
+}
+
+/* -------------------- ONBOARDING, SCREENING, VAULT, ROLES & PDF HELPERS -------------------- */
+function renderOnboardingPage(el) {
+  el.innerHTML = `<div class="card"><div class="card-header"><span class="card-title">Mode A & B Onboarding</span><button class="btn btn-success btn-sm" onclick="openSelfOnboardStandalone()">🔗 Preview Mode B Portal</button></div>${getOnboardingFormHTML('Mode A')}</div>`;
+}
+function getOnboardingFormHTML(mode) {
+  return `<form onsubmit="submitOnboardingForm(event,'${mode}')"><div class="form-row"><div class="form-group"><label>Full Name *</label><input id="ob-name" required /></div><div class="form-group"><label>Mobile *</label><input id="ob-mobile" pattern="\\d{10}" required /></div><div class="form-group"><label>Email *</label><input id="ob-email" type="email" required /></div></div><div class="form-row"><div class="form-group"><label>Department</label><select id="ob-dept">${DB.masters.departments.map(d=>`<option>${d}</option>`).join('')}</select></div><div class="form-group"><label>Designation</label><select id="ob-desig">${DB.masters.designations.map(d=>`<option>${d}</option>`).join('')}</select></div><div class="form-group"><label>Shift</label><select id="ob-shift">${DB.masters.shifts.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select></div></div><div class="form-row"><div class="form-group"><label>PAN *</label><input id="ob-pan" required placeholder="ABCDE1234F" /></div><div class="form-group"><label>Passport Photo (JPG/PNG)</label><input id="ob-photo" type="file" accept=".jpg,.jpeg,.png" /></div></div><label style="margin-bottom:10px;"><input type="checkbox" required /> DPDP Act Consent</label><button type="submit" class="btn btn-success btn-block">Submit Onboarding</button></form>`;
+}
+function submitOnboardingForm(e, mode) {
+  e.preventDefault();
+  const id = 'EMP-' + (1000 + DB.employees.length + 1);
+  DB.employees.push({ id, name: document.getElementById('ob-name').value.trim(), role: 'Employee', mobile: document.getElementById('ob-mobile').value.trim(), email: document.getElementById('ob-email').value.trim(), dob: '1995-01-01', gender: 'Other', fatherName: '-', address: '-', emergencyContact: '-', aadhaarRef: '[Aadhaar Redacted]', pan: document.getElementById('ob-pan').value.trim().toUpperCase(), dept: document.getElementById('ob-dept').value, designation: document.getElementById('ob-desig').value, location: DB.masters.locations[0], shift: document.getElementById('ob-shift').value, reportingManager: 'EMP-1002', joinDate: todayStr(), grossSalary: 22000, bankAcc: 'Pending', uan: 'Pending', status: 'Onboarding Submitted', dpdpConsent: true, photo: '', signature: '', leaveBal: { CL: 12, SL: 7, EL: 12, CO: 0 }, timeline: [{ date: todayStr(), event: `Onboarded (${mode})` }] });
+  logAudit('ONBOARD', id, `Submitted via ${mode}`); saveDB(); showToast(`Onboarded ${id}`);
+  if (mode === 'Mode B') closeSelfOnboardStandalone(); else renderView();
+}
+function openSelfOnboardStandalone() { document.getElementById('login-screen').classList.add('hidden'); document.getElementById('self-onboard-screen').classList.remove('hidden'); document.getElementById('self-onboard-container').innerHTML = getOnboardingFormHTML('Mode B'); }
+function closeSelfOnboardStandalone() { document.getElementById('self-onboard-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
+
+function renderScreening(el) {
+  const q = DB.employees.filter(e => ['Onboarding Submitted','Probation (3 months)'].includes(e.status));
+  el.innerHTML = `<div class="card"><div class="card-header"><span class="card-title">Screening & Probation Queue (${q.length})</span></div><div class="table-wrap"><table><thead><tr><th>Employee</th><th>Status</th><th>Action</th></tr></thead><tbody>${q.map(e=>`<tr><td><strong>${e.name}</strong> (${e.id})</td><td><span class="badge b-warning">${e.status}</span></td><td><button class="btn btn-success btn-sm" onclick="getEmp('${e.id}').status='Confirmed'; saveDB(); renderView(); showToast('Confirmed!');">✓ Approve / Confirm</button></td></tr>`).join('') || '<tr><td colspan="3">Queue empty</td></tr>'}</tbody></table></div></div>`;
+}
+function renderVault(el) {
+  const docs = isAdmin() ? DB.documents : DB.documents.filter(d => d.empId === SESSION.user.id);
+  el.innerHTML = `<div class="card"><div class="card-header"><span class="card-title">🔐 Encrypted Document Vault (${docs.length})</span>${isAdmin()?`<button class="btn btn-success btn-sm" onclick="bulkDownloadVaultZIP()">📦 Bulk ZIP</button>`:''}</div><div class="table-wrap"><table><thead><tr><th>EmpID</th><th>Category</th><th>File (v)</th><th>Download</th></tr></thead><tbody>${docs.map(d=>`<tr><td>${d.empId}</td><td>${d.category}</td><td>${d.fileName} (v${d.version})</td><td><button class="btn btn-outline btn-sm" onclick="downloadSignedDoc('${createSignedToken(d.id)}')">⬇ Signed Link</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function downloadSignedDoc(tok) {
+  const id = verifySignedToken(tok); if (!id) return showToast('Link expired');
+  const d = DB.documents.find(x => x.id === id); const dec = decryptPayload(d.dataEnc);
+  const a = document.createElement('a'); a.href = dec.startsWith('data:') ? dec : 'data:text/plain;charset=utf-8,' + encodeURIComponent(dec); a.download = d.fileName; a.click();
+  logAudit('DOC_DOWNLOAD', d.id, d.fileName);
+}
+async function bulkDownloadVaultZIP() {
+  const zip = new JSZip();
+  DB.employees.forEach(emp => {
+    const f = zip.folder(`${emp.id}_${emp.name.replace(/\s+/g,'_')}`);
+    DB.documents.filter(d => d.empId === emp.id).forEach(d => { const dec = decryptPayload(d.dataEnc); f.folder(d.category).file(d.fileName, dec.startsWith('data:')?dec.split(',')[1]:dec, dec.startsWith('data:')?{base64:true}:undefined); });
+  });
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CoreHRMS_Vault_${todayStr()}.zip`; a.click();
+  logAudit('EXPORT_BULK_ZIP', 'ALL', 'Bulk ZIP downloaded'); showToast('Bulk Vault ZIP downloaded');
+}
+function renderRolesSettings(el) {
+  el.innerHTML = `<div class="card"><div class="card-header"><span class="card-title">RBAC Roles (Super Admin)</span><button class="btn btn-danger btn-sm" onclick="if(confirm('Reset DB?')){DB=getDefaultData();saveDB();logout();}">♻ Reset Demo DB</button></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Role</th></tr></thead><tbody>${DB.employees.slice(0,10).map(e=>`<tr><td>${e.name}</td><td>${e.mobile}</td><td><select onchange="getEmp('${e.id}').role=this.value; logAudit('ROLE_CHANGE','${e.id}',this.value); saveDB(); showToast('Role updated');" style="width:auto;">${ROLES.map(r=>`<option ${e.role===r?'selected':''}>${r}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function generatePayslipPDF(empId, m, ret) {
+  const e = getEmp(empId), p = computePayroll(e, m), { jsPDF } = window.jspdf, doc = new jsPDF();
+  doc.text(`${COMPANY.name} — Salary Slip (${m})`, 14, 15);
+  doc.autoTable({ startY: 22, head: [['Field','Value']], body: [['Employee',`${e.name} (${e.id})`],['Earned Gross',p.earnedGross],['OT Pay',p.otPay],['PF / ESI / PT',`${p.pf} / ${p.esi} / ${p.pt}`],['Net Pay',p.netPay]] });
+  if (ret) return doc.output('datauristring');
+  doc.save(`Payslip_${e.id}_${m}.pdf`);
+}
+function generateRelievingPDF(exitId) {
+  const x = DB.exits.find(i => i.id === exitId), e = getEmp(x.empId), { jsPDF } = window.jspdf, doc = new jsPDF();
+  doc.text(`${COMPANY.name} — RELIEVING & EXPERIENCE LETTER`, 14, 18);
+  doc.text(`This certifies ${e.name} (${e.id}) served from ${e.joinDate} to ${x.lwd} as ${e.designation}.`, 14, 34);
+  doc.save(`Relieving_${e.id}.pdf`);
+}
+function openModal(title, html) { document.getElementById('modal-title').textContent = title; document.getElementById('modal-body').innerHTML = html; document.getElementById('modal-overlay').classList.remove('hidden'); }
+function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+</script>
+</body>
+</html>
